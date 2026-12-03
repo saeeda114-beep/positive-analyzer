@@ -233,19 +233,19 @@ const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء",
 const GRADES={"ابتدائي":["الأول","الثاني","الثالث","الرابع","الخامس","السادس"],"متوسط":["الأول المتوسط","الثاني المتوسط","الثالث المتوسط"],"ثانوي":["الأول الثانوي","الثاني الثانوي","الثالث الثانوي"]};
 
 /* ===================== الحالة والتخزين ===================== */
-function blank(){ return {v:1, school:{name:"",admin:"",stage:"",gender:"",year:"1448",sem:"",leader:"",principal:"",dayPeriods:"7"},
-  teachers:[], entries:[], cal:{start:"",weeks:"",hol:"",off:{},opts:{comps:true,days:true,start:"3"}}, step:0}; }
+function blank(){ return {v:1, school:{name:"",admin:"",stage:"",gender:"",year:"1448",sem:"",leader:"",principal:"",dayPeriods:"7",perMin:"15",periodMin:"45"},
+  teachers:[], entries:[], slots:[], cal:{start:"",weeks:"",hol:"",off:{},opts:{comps:true,days:true,per:true,start:"3"}}, step:0}; }
 function load(){
   let d=null; try{ d=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
   const b=blank(); if(!d||typeof d!=="object") return b;
   for(const k in b) if(d[k]===undefined||d[k]===null) d[k]=b[k];
   for(const k in b.school) if(d.school[k]===undefined) d.school[k]=b.school[k];
-  if(!Array.isArray(d.teachers)) d.teachers=[]; if(!Array.isArray(d.entries)) d.entries=[];
+  if(!Array.isArray(d.teachers)) d.teachers=[]; if(!Array.isArray(d.entries)) d.entries=[]; if(!Array.isArray(d.slots)) d.slots=[];
   d.entries.forEach(e=>{ if(!e.card||typeof e.card!=="object") e.card={}; });
   if(!d.cal||typeof d.cal!=="object") d.cal=b.cal;
   for(const k in b.cal) if(d.cal[k]===undefined||d.cal[k]===null) d.cal[k]=b.cal[k];
   for(const k in b.cal.opts) if(d.cal.opts[k]===undefined) d.cal.opts[k]=b.cal.opts[k];
-  if(!(d.step>=0&&d.step<8)) d.step=0;
+  if(!(d.step>=0&&d.step<9)) d.step=0;
   return d;
 }
 let S=load(), saveT=null;
@@ -272,8 +272,8 @@ function teacherName(id){ const t=S.teachers.find(x=>x.id===id); return t?t.name
 function cardDone(e){ const c=e.card||{}; return !!(c.participants && c.endDate); }
 
 /* ===================== الخطوات ===================== */
-const STEPS=[{t:"البيانات الأساسية",r:vBasic},{t:"المعلمون والحصص المتاحة",r:vTeachers},{t:"خطة البرامج والإسناد",r:vPlan},{t:"التوزيع الأسبوعي",r:vDist},{t:"بطاقات التنفيذ",r:vCards},{t:"الربط بالمستهدفات",r:vLink},{t:"الجدول ونسبة النشاط",r:vSchedule},{t:"الطباعة",r:vPrint}];
-function stepDone(i){ switch(i){ case 0: return !!(S.school.name&&S.school.stage); case 1: return S.teachers.length>0; case 2: return S.entries.length>0; case 3: return S.entries.some(e=>e.day!==undefined&&e.day!==""); case 4: return S.entries.some(cardDone); default: return false; } }
+const STEPS=[{t:"البيانات الأساسية",r:vBasic},{t:"المعلمون والحصص المتاحة",r:vTeachers},{t:"حصص النشاط للفصول واللاصفية",r:vSlots},{t:"خطة البرامج والإسناد",r:vPlan},{t:"التوزيع الأسبوعي",r:vDist},{t:"بطاقات التنفيذ",r:vCards},{t:"الربط بالمستهدفات",r:vLink},{t:"الجدول ونسبة النشاط",r:vSchedule},{t:"الطباعة",r:vPrint}];
+function stepDone(i){ switch(i){ case 0: return !!(S.school.name&&S.school.stage); case 1: return S.teachers.length>0; case 2: return S.slots.length>0; case 3: return S.entries.length>0; case 4: return S.entries.some(e=>e.day!==undefined&&e.day!==""); case 5: return S.entries.some(cardDone); default: return false; } }
 function markSteps(){ document.querySelectorAll(".step").forEach((b,i)=>{ b.classList.toggle("done",stepDone(i)); b.classList.toggle("active",i===S.step); }); }
 function renderSteps(){ document.getElementById("steps").innerHTML=STEPS.map((s,i)=>`<button class="step" data-step="${i}"><span class="n">${i+1}</span>${s.t}</button>`).join(""); markSteps(); }
 function go(i){ S.step=Math.max(0,Math.min(STEPS.length-1,i)); save(); render(); window.scrollTo({top:0,behavior:"smooth"}); }
@@ -297,7 +297,21 @@ function avail(t){
   if(w!==null&&k!==null&&p!==null) return Math.floor(w*k*Math.min(p,MAX_PCT)/100);
   return num(t.avail);
 }
-function used(tid){ return S.entries.filter(e=>e.teacher===tid).reduce((a,e)=>a+sessNum(e),0); }
+/* المسند من نسبة حصص المادة فقط: برامج حصص النشاط للفصول والفترات اللاصفية لها مصدر مستقل */
+function used(tid){ return S.entries.filter(e=>e.teacher===tid&&!slotOf(e)&&e.dom!=="per").reduce((a,e)=>a+(e.kind==="comp"?(num(e.sessions)||0):sessNum(e)),0); }
+function slotOf(e){ return e&&e.slot?S.slots.find(s=>s.id===e.slot)||null:null; }
+function perMin(){ return num(S.school.perMin)||15; }
+function periodMin(){ return num(S.school.periodMin)||45; }
+function semN(e){ const v=num(e.semN); return v!=null?v:Math.ceil(sessNum(e)/3); }
+const PTIMES=["الاصطفاف الصباحي","الفسحة","وقت الصلاة"];
+/* حمل المعلم الأسبوعي من حصص النشاط للفصول ومن الفترات اللاصفية (ضابط 2: يُجمع الزمن ويُحتسب بما يعادل حصة) */
+function slotLoad(tid){ return S.slots.filter(s=>s.teacher===tid).length; }
+function perLoad(tid){ const m=S.entries.filter(e=>e.dom==="per"&&e.teacher===tid).length*perMin(); return {min:m,eq:Math.floor(m/periodMin())}; }
+function slotLabel(s){ return `${s.cls||"(فصل)"} — ${teacherName(s.teacher)||"بدون معلم"}`; }
+/* الأسابيع المتاحة لحصة نشاط الفصل من أسبوع البدء (تُستثنى الإجازات وأيام التعطيل) */
+function slotCap(s){ const st=parseInt(num((S.cal.opts||{}).start))||3, d=s.day===""||s.day==null?null:+s.day; return studyWeeks().filter(w=>w>=st&&(d===null||!offDays(w).includes(d))).length; }
+function slotUsed(s){ return S.entries.filter(e=>e.slot===s.id).reduce((a,e)=>a+(e.kind==="comp"?(num(e.sessions)||0):sessNum(e)),0); }
+function allClasses(){ const out=[]; S.teachers.forEach(t=>clsList(t).forEach(c=>{ if(!out.includes(c)) out.push(c); })); return out; }
 function vTeachers(){
   const wk=calWeeks()?studyWeeks().length:"";
   return `<div class="card"><div class="row between"><h2 style="margin:0">المعلمون/ات والحصص المتاحة للنشاط</h2><button class="btn gold" data-act="tAdd">+ معلم/ة</button></div>
@@ -307,7 +321,31 @@ function vTeachers(){
     <td>${inp(`teachers.${i}.weekly`,"",'class="num" inputmode="numeric"')}</td><td>${inp(`teachers.${i}.classes`,"مثال: 1/1، 1/2، 2/1")}</td>
     <td>${inp(`teachers.${i}.weeks`,String(wk||""),'class="num" inputmode="numeric"')}</td><td>${inp(`teachers.${i}.pct`,"5",'class="num" inputmode="numeric"')}${p!==null&&p>MAX_PCT?'<span class="pctwarn">الحد الأعلى 10% — احتُسبت 10%</span>':""}</td><td>${inp(`teachers.${i}.avail`,"",'class="num" inputmode="numeric"')}</td>
     <td class="num"><b data-live="avail" data-i="${i}"></b></td><td class="num" data-live="used" data-i="${i}"></td><td class="num" data-live="rem" data-i="${i}"></td>
-    <td class="num"><button class="btn danger" data-act="tDel" data-i="${i}">حذف</button></td></tr>`; }).join("")}</tbody></table></div>`:`<p class="hint">لم يُضف معلمون بعد.</p>`}</div>`;
+    <td class="num"><button class="btn danger" data-act="tDel" data-i="${i}">حذف</button></td></tr>`; }).join("")}</tbody></table></div>
+  <p class="hint" style="margin-top:8px">«المتاح» و«المسند» هنا من نسبة حصص المادة فقط. حصص النشاط للفصول والفترات اللاصفية تُسند في الخطوة التالية ولا تُخصم من هذا المتاح.</p>`:`<p class="hint">لم يُضف معلمون بعد.</p>`}</div>`;
+}
+
+/* ===================== 3) حصص النشاط للفصول والفترات اللاصفية ===================== */
+function vSlots(){
+  const tOpts=S.teachers.map(t=>[t.id,t.name||"(بدون اسم)"]), o=S.cal.opts||{}, P=perDay(), gs=stageGroups();
+  let h=`<div class="card"><div class="row between"><h2 style="margin:0">حصص النشاط الأسبوعية للفصول</h2><div class="row"><button class="btn light" data-act="sGen">↙ توليد من فصول المعلمين</button><button class="btn gold" data-act="sAdd">+ حصة نشاط</button></div></div>
+    <p class="hint" style="margin-top:8px">في كل جدول من جداول الخطة الدراسية صف مستقل لـ«النشاط» (في المرحلة المتوسطة العامة: 36 حصة خلال العام ≈ حصة أسبوعيًا لكل فصل)، ويلتزم المعلم بتنفيذ حصص النشاط المسندة له من مدير المدرسة في نظام نور (دليل الخطط الدراسية — الإصدار السادس). أسند حصة النشاط لكل فصل إلى معلم (رائد الفصل مثلًا)، وستُوزَّع عليها برامج الأندية تلقائيًا بالتتابع حتى نهاية الفصل. لحصتين أسبوعيًا للفصل أضف صفًا ثانيًا للفصل نفسه. اترك اليوم والحصة «تلقائي» لتختارها الأداة دون تعارض.</p>
+    ${S.slots.length?`<div class="scroll"><table class="tbl"><thead><tr><th>الفصل</th><th>المعلم/ة المسند/ة (رائد الفصل)</th><th>اليوم</th><th>الحصة</th><th class="num">الأسابيع المتاحة</th><th class="num">حصص البرامج المسندة</th><th></th></tr></thead><tbody>
+    ${S.slots.map((s,i)=>{ const cap=slotCap(s), u=slotUsed(s); return `<tr><td>${inp(`slots.${i}.cls`,"مثال: 2/1")}</td><td>${tOpts.length?sel(`slots.${i}.teacher`,tOpts):`<input disabled placeholder="أضف المعلمين أولًا">`}</td>
+      <td>${sel(`slots.${i}.day`,DAYS.map((d,k)=>[String(k),d]),"تلقائي")}</td><td>${sel(`slots.${i}.per`,Array.from({length:P},(_,k)=>String(k+1)),"تلقائي")}</td>
+      <td class="num">${calWeeks()?cap:"—"}</td><td class="num"><span class="pill${calWeeks()&&u>cap?" warn":""}">${u}</span></td><td class="num"><button class="btn danger" data-act="sDel" data-i="${i}">حذف</button></td></tr>`; }).join("")}</tbody></table></div>`:`<p class="hint">لا توجد حصص نشاط للفصول بعد. اضغط «توليد من فصول المعلمين» لإنشاء صف لكل فصل.</p>`}</div>`;
+  const pers=gs.length?LIB.filter(x=>x[0]==="per"&&gs.some(g=>num(x[2][g]))):[];
+  h+=`<div class="card"><h2>الفترات اللاصفية</h2>
+    <p class="hint">الفترات اللاصفية جزء أساسي من اليوم الدراسي (الاصطفاف الصباحي، والاستراحات، وأوقات الصلاة) ولا تقل عن ساعة يوميًا، وتُنفذ برامجها وفق الخطة الزمنية الموحدة الصادرة من المركز الوطني للمناهج والمنشورة في بوابة عين الإثرائية. ويُحتسب الزمن المخصص لتنفيذها ضمن النصاب الأسبوعي للمعلم بجمع الزمن المنفذ فعليًا واحتسابه بما يعادل حصة دراسية (دليل الخطط الدراسية — الإصدار السادس).</p>
+    <div class="g g3">
+      <label class="row" style="font-weight:700;align-self:end"><input type="checkbox" data-opt="per" ${o.per!==false?"checked":""} style="width:auto"> تضمين برامج الفترات اللاصفية (${pers.length}) في البناء التلقائي</label>
+      ${field("مدة لقاء البرنامج اللاصفي (دقيقة)",inp("school.perMin","15",'inputmode="numeric"'))}
+      ${field("مدة الحصة الدراسية (دقيقة)",inp("school.periodMin","45",'inputmode="numeric"'))}</div>
+    <p class="hint" style="margin-top:8px">عدد لقاءات كل برنامج في الدليل <b>سنوي</b>؛ وتقترح الأداة حصة الفصل الدراسي = العدد السنوي ÷ 3، ويمكن تعديله لكل برنامج من «خطة البرامج والإسناد» وفق الخطة الزمنية الموحدة.</p></div>`;
+  if(S.teachers.length) h+=`<div class="card"><h2>حمل المعلمين/ات الأسبوعي من النشاط</h2><div class="scroll"><table class="tbl"><thead><tr><th>المعلم/ة</th><th class="num">حصص النشاط للفصول</th><th class="num">لقاءات لاصفية أسبوعيًا</th><th class="num">زمن اللاصفية (دقيقة)</th><th class="num">ما يعادلها في النصاب (حصة)</th></tr></thead><tbody>
+    ${S.teachers.map(t=>{ const pl=perLoad(t.id); return `<tr><td><b>${esc(t.name||"—")}</b></td><td class="num">${slotLoad(t.id)}</td><td class="num">${pl.min/perMin()}</td><td class="num">${pl.min}</td><td class="num">${pl.eq}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="hint" style="margin-top:6px">يُحتسب ما يعادل حصة دراسية كاملة كلما بلغ مجموع زمن اللاصفية مدة الحصة.</p></div>`;
+  return h;
 }
 
 /* ===================== 3) الخطة ===================== */
@@ -348,7 +386,8 @@ function vPlan(){
         ${field("تاريخ بداية التنفيذ",inp(`entries.${i}.start`,"1448/  /  هـ"))}
         ${field("الفصل الدراسي",sel(`entries.${i}.sem`,SEMS,S.school.sem||"— الفصل —"))}
         ${field(e.dom==="day"?"أسبوع المناسبة":"أسبوع البداية",inp(`entries.${i}.wk`,e.dom==="day"?"":String((S.cal.opts||{}).start||3),'inputmode="numeric"'))}
-        ${e.dom==="day"?"":field("اليوم",sel(`entries.${i}.day`,DAYS.map((d,k)=>[String(k),d]),"تلقائي"))+field("الحصة",sel(`entries.${i}.per`,Array.from({length:perDay()},(_,k)=>String(k+1)),"تلقائي"))}
+        ${e.dom==="day"?"":e.dom==="per"?field("اليوم",sel(`entries.${i}.day`,DAYS.map((d,k)=>[String(k),d]),"تلقائي"))+field("وقت التنفيذ",sel(`entries.${i}.ptime`,PTIMES,"تلقائي"))+field("لقاءات هذا الفصل الدراسي",inp(`entries.${i}.semN`,String(Math.ceil(sessNum(e)/3)),'inputmode="numeric"'))
+          :field("مصدر الحصة",sel(`entries.${i}.slot`,S.slots.map(s=>[s.id,"حصة نشاط: "+slotLabel(s)]),"من نسبة حصص المادة (5–10%)"))+(slotOf(e)?"":field("اليوم",sel(`entries.${i}.day`,DAYS.map((d,k)=>[String(k),d]),"تلقائي"))+field("الحصة",sel(`entries.${i}.per`,Array.from({length:perDay()},(_,k)=>String(k+1)),"تلقائي")))}
         <div class="row" style="justify-content:flex-end">${e.auto?'<span class="pill blue">تلقائي</span>':""}${cardDone(e)?'<span class="pill">✔ بطاقة مكتملة</span>':""}<button class="btn danger" data-act="eDel" data-i="${i}">حذف</button></div>
       </div>${contentBox(e,i)}</div>`; });
   });
@@ -431,6 +470,7 @@ function vPrint(){
   return `<div class="card"><h2>الطباعة</h2><div class="g g2">
     <label class="row" style="font-weight:700"><input type="checkbox" id="pPlan" checked style="width:auto"> خطة برامج النشاط الطلابي (الهدف العام والمجالات والبرامج)</label>
     <label class="row" style="font-weight:700"><input type="checkbox" id="pAssign" checked style="width:auto"> جدول إسناد برامج النشاط للمعلمين/ات</label>
+    <label class="row" style="font-weight:700"><input type="checkbox" id="pSlots" checked style="width:auto"> إسناد حصص النشاط للفصول (للإدخال في نور) والفترات اللاصفية وحمل المعلمين</label>
     <label class="row" style="font-weight:700"><input type="checkbox" id="pLink" checked style="width:auto"> نموذج ربط البرامج بالمستهدفات</label>
     <div>${sel("_linkScope",[["mine","البرامج المختارة في الخطة"],["all","النموذج كاملًا (جميع البرامج)"]],"— نطاق نموذج الربط —")}</div>
     <label class="row" style="font-weight:700"><input type="checkbox" id="pProg" style="width:auto"> خطط البرامج والمسابقات (المحتوى والإجراءات والبرمجة الزمنية) — ${S.entries.length}</label>
@@ -473,6 +513,18 @@ function printAssign(){
   return `<section class="pg land">${hdr()}<h1>جدول إسناد برامج النشاط للمعلمين/ات بعد احتساب الـ 5 - 10٪ من حصص المواد</h1>
     <table><thead><tr><th>اسم المعلم/ة</th><th>مادة التدريس</th><th style="width:12%">عدد الحصص التي يمكن الاستفادة منها</th><th>اسم البرنامج المسند للمعلم/ة</th><th style="width:9%">عدد حصص البرنامج</th><th style="width:12%">تاريخ بداية التنفيذ</th><th style="width:10%">المتبقي بعد التنفيذ</th></tr></thead>
     <tbody>${rows||`<tr><td colspan="7" class="c">لا يوجد معلمون</td></tr>`}</tbody></table>${sigs()}</section>`;
+}
+function printSlots(){
+  const sch=schedule(false), pers=S.entries.filter(e=>e.dom==="per");
+  if(!S.slots.length&&!pers.length) return "";
+  const sr=S.slots.map(s=>{ const es=S.entries.filter(e=>e.slot===s.id); return `<tr><td class="c">${P(s.cls)}</td><td>${P(teacherName(s.teacher))}</td><td class="c">${s.day!==""&&s.day!=null?P(DAYS[+s.day]):""}</td><td class="c">${P(s.per)}</td><td>${es.map(e=>P(e.name)+" ("+P(e.kind==="comp"?e.sessions:sessOf(e))+")").join("، ")}</td></tr>`; }).join("");
+  const pr=pers.map(e=>{ const ss=sch.out.filter(x=>x.e===e); return `<tr><td>${P(e.name)}</td><td>${P(teacherName(e.teacher))}</td><td class="c">${ss.length?P(DAYS[ss[0].d]):""}</td><td class="c">${ss.length?P(ss[0].t):""}</td><td class="c">${P(sessOf(e))}</td><td class="c">${semN(e)}</td></tr>`; }).join("");
+  const tr=S.teachers.filter(t=>slotLoad(t.id)||perLoad(t.id).min).map(t=>{ const pl=perLoad(t.id); return `<tr><td>${P(t.name)}</td><td class="c">${slotLoad(t.id)}</td><td class="c">${pl.min}</td><td class="c">${pl.eq}</td></tr>`; }).join("");
+  return `<section class="pg land">${hdr()}<h1>إسناد حصص النشاط للفصول والفترات اللاصفية — الفصل الدراسي ${esc(semLabel())}</h1>
+    ${sr?`<h2>أولًا: حصص النشاط الأسبوعية للفصول (للإدخال في نظام نور)</h2><table><thead><tr><th style="width:9%">الفصل</th><th style="width:20%">المعلم/ة المسند/ة</th><th style="width:9%">اليوم</th><th style="width:7%">الحصة</th><th>البرامج المنفذة فيها (عدد الحصص)</th></tr></thead><tbody>${sr}</tbody></table>`:""}
+    ${pr?`<h2>ثانيًا: برامج الفترات اللاصفية</h2><table><thead><tr><th>البرنامج</th><th style="width:20%">المعلم/ة المنفذ/ة</th><th style="width:9%">اليوم</th><th style="width:14%">الوقت</th><th style="width:10%">اللقاءات السنوية</th><th style="width:11%">لقاءات هذا الفصل</th></tr></thead><tbody>${pr}</tbody></table>`:""}
+    ${tr?`<h2>ثالثًا: حمل المعلمين/ات الأسبوعي من النشاط</h2><table><thead><tr><th>المعلم/ة</th><th style="width:16%">حصص النشاط للفصول</th><th style="width:16%">زمن اللاصفية (دقيقة)</th><th style="width:18%">ما يعادلها في النصاب (حصة)</th></tr></thead><tbody>${tr}</tbody></table>`:""}
+    <p class="fnote">يلتزم المعلم بتنفيذ حصص النشاط المسندة له من مدير المدرسة في نظام نور، ويُحتسب زمن الفترات اللاصفية المنفذ فعليًا ضمن نصابه بما يعادل حصة دراسية (دليل الخطط الدراسية — الإصدار السادس). مدة اللقاء اللاصفي ${perMin()} دقيقة، ومدة الحصة ${periodMin()} دقيقة.</p>${sigs()}</section>`;
 }
 function printLink(scope){
   const mine=new Set(S.entries.filter(e=>e.kind!=="comp").map(e=>e.name));
@@ -535,6 +587,7 @@ function printSelected(){
   const on=id=>{ const e=document.getElementById(id); return e&&e.checked; }, parts=[];
   if(on("pPlan")) parts.push(printPlan());
   if(on("pAssign")) parts.push(printAssign());
+  if(on("pSlots")) parts.push(printSlots());
   if(on("pLink")) parts.push(printLink(S._linkScope==="all"?"all":"mine"));
   if(on("pOps")) parts.push(printOps());
   if(on("pProg")) S.entries.forEach(e=>parts.push(printProgPlan(e)));
@@ -776,6 +829,21 @@ function autoBuild(){
   S.entries=S.entries.filter(e=>!isAutoFree(e));
   const o=S.cal.opts||{}, added=[];
   const taken=new Set(S.entries.map(e=>(e.cls||"")+"|"+e.name));
+  /* (1) حصص النشاط للفصول: برامج متتابعة تملأ أسابيع الفصل الدراسي */
+  if(S.slots.length){
+    schedule(true); /* تثبيت يوم وحصة كل حصة نشاط قبل حساب الأسابيع المتاحة */
+    const gen=LIB.filter(x=>x[0]!=="per"&&x[0]!=="day"), byDom={}; gen.forEach(x=>(byDom[x[0]]=byDom[x[0]]||[]).push(x[1]));
+    const mix=[]; for(let k=0;k<20;k++) Object.keys(byDom).forEach(d=>{ if(byDom[d][k]) mix.push(byDom[d][k]); });
+    S.slots.forEach(s=>{ if(!s.cls) return;
+      const t=S.teachers.find(x=>x.id===s.teacher), g=grpForCls(s.cls), list=[...new Set(candidates(t?t.subject:"").concat(mix))];
+      let rem=slotCap(s)-slotUsed(s), progress=true;
+      while(progress&&rem>0){ progress=false;
+        const name=list.find(n=>{ const v=progSess(n,g); return v>0&&v<=rem&&!taken.has(s.cls+"|"+n); });
+        if(!name) break;
+        const it=libItem(name), e={id:uid(),kind:"prog",dom:it[0],name,grp:g,cls:s.cls,teacher:s.teacher||"",slot:s.id,start:"",sem:"",card:{},auto:true};
+        S.entries.push(e); added.push(e); taken.add(s.cls+"|"+name); rem-=progSess(name,g); progress=true; }
+    });
+  }
   S.teachers.forEach(t=>{
     const a=avail(t); if(a==null||a<=0) return;
     let rem=a-used(t.id); const cls=clsList(t); const C=cls.length?cls:[""], cand=candidates(t.subject);
@@ -790,6 +858,14 @@ function autoBuild(){
         S.entries.push(e); added.push(e); taken.add(c+"|"+name); rem-=progSess(name,g); progress=true; if(rem<=0) break; }
     }
   });
+  /* (3) برامج الفترات اللاصفية: توزَّع على المعلمين بالتساوي، وتُحسب في النصاب */
+  if(o.per!==false){
+    const g=gs[0], cnt={}; S.teachers.forEach(t=>{ cnt[t.id]=slotLoad(t.id)+S.entries.filter(e=>e.dom==="per"&&e.teacher===t.id).length; });
+    LIB.filter(x=>x[0]==="per"&&progSess(x[1],g)>0).forEach(x=>{ if(S.entries.some(e=>e.name===x[1])) return;
+      const t=S.teachers.filter(y=>y.name).sort((a,b)=>cnt[a.id]-cnt[b.id])[0];
+      const e={id:uid(),kind:"per",dom:"per",name:x[1],grp:g,cls:"جميع الفصول",teacher:t?t.id:"",start:"",sem:"",card:{},auto:true};
+      if(t) cnt[t.id]++; S.entries.push(e); added.push(e); });
+  }
   if(o.days!==false&&sunday0()){
     const g=gs[0];
     Object.keys(OCC).forEach(n=>{ if(!progSess(n,g)) return; const [m,d]=OCC[n], s=sunday0();
@@ -806,8 +882,37 @@ function schedule(assign){
   const key=(who,d,p)=>who+"|"+d+"|"+p;
   let ix=0;
   const order=S.entries.slice().sort((a,b)=>(a.dom==="day")-(b.dom==="day"));
-  order.forEach(e=>{ if(e.day!==undefined&&e.day!==""&&e.per) { if(e.teacher) occ[key("t"+e.teacher,+e.day,+e.per)]=1; if(e.cls) occ[key("c"+e.cls,+e.day,+e.per)]=1; } });
+  const load=(who,dd)=>{ let c=0; for(let pp=1;pp<=P;pp++) if(occ[key(who,dd,pp)]) c++; return c; };
+  S.slots.forEach(s=>{ if(s.day!==undefined&&s.day!==""&&s.per){ if(s.teacher) occ[key("t"+s.teacher,+s.day,+s.per)]=1; if(s.cls) occ[key("c"+s.cls,+s.day,+s.per)]=1; } });
+  order.forEach(e=>{ if(!slotOf(e)&&e.dom!=="per"&&e.day!==undefined&&e.day!==""&&e.per) { if(e.teacher) occ[key("t"+e.teacher,+e.day,+e.per)]=1; if(e.cls) occ[key("c"+e.cls,+e.day,+e.per)]=1; } });
+  /* حصص النشاط للفصول: يوم وحصة ثابتان للفصل ومعلمه */
+  const sDay=[0,0,0,0,0]; S.slots.forEach(s=>{ if(s.day!==undefined&&s.day!=="") sDay[+s.day]++; });
+  S.slots.forEach(s=>{ if((s.day!==undefined&&s.day!=="")&&s.per) return; if(!s.cls&&!s.teacher) return;
+    let found=null, best=1e9; const pref=P-(ix++%Math.max(1,P-2));
+    for(let dd=0;dd<5;dd++) for(let pp=1;pp<=P;pp++){ if(s.teacher&&occ[key("t"+s.teacher,dd,pp)]) continue; if(s.cls&&occ[key("c"+s.cls,dd,pp)]) continue;
+      const sc=(s.cls?load("c"+s.cls,dd)*10:0)+(s.teacher?load("t"+s.teacher,dd)*4:0)+sDay[dd]*6+Math.abs(pp-pref); if(sc<best){ best=sc; found=[dd,pp]; } }
+    if(!found){ warn.push(`حصة نشاط ${s.cls||""}: لا توجد حصة شاغرة`); return; }
+    sDay[found[0]]++; if(assign){ s.day=String(found[0]); s.per=String(found[1]); }
+    if(s.teacher) occ[key("t"+s.teacher,found[0],found[1])]=1; if(s.cls) occ[key("c"+s.cls,found[0],found[1])]=1; });
+  const ptr={}, pocc={};
   order.forEach(e=>{
+    /* الفترات اللاصفية: يوم ووقت (اصطفاف/فسحة/صلاة) أسبوعيًا بعدد لقاءات الفصل الدراسي */
+    if(e.dom==="per"){ const n=semN(e); if(!n) return;
+      let d=e.day===""||e.day==null?null:+e.day, t=PTIMES.includes(e.ptime)?e.ptime:null;
+      if(d===null||!t){ let found=null, best=1e9;
+        PTIMES.forEach((tt,ti)=>{ for(let dd=0;dd<5;dd++){ if(e.teacher&&pocc["t"+e.teacher+"|"+dd+"|"+tt]) continue; const sc=(pocc[dd+"|"+tt]||0)*10+ti; if(sc<best){ best=sc; found=[dd,tt]; } } });
+        [d,t]=found; if(assign){ e.day=String(d); e.ptime=t; } }
+      pocc[d+"|"+t]=(pocc[d+"|"+t]||0)+1; if(e.teacher) pocc["t"+e.teacher+"|"+d+"|"+t]=1;
+      const st=parseInt(num(e.wk))||startDef; let k=0;
+      for(const w of sw){ if(w<st||offDays(w).includes(d)) continue; out.push({e,k:k+1,w,d,p:0,t}); k++; if(k>=n) break; }
+      if(k<n) warn.push(`${e.name}: لا تكفي الأسابيع لإكمال ${n} لقاءات`); return; }
+    /* برامج حصص النشاط للفصول: تتابع البرامج على حصة الفصل أسبوعًا بعد أسبوع */
+    const s=slotOf(e);
+    if(s){ const n=e.kind==="comp"?(num(e.sessions)||0):sessNum(e); if(!n) return;
+      if(s.day===undefined||s.day===""||!s.per){ warn.push(`${e.name} (${s.cls||""}): حدد يوم وحصة نشاط الفصل`); return; }
+      const d=+s.day, p=+s.per, st=Math.max(parseInt(num(e.wk))||startDef, ptr[s.id]||0); let k=0, last=st;
+      for(const w of sw){ if(w<st||offDays(w).includes(d)) continue; out.push({e,k:k+1,w,d,p}); k++; last=w; if(k>=n) break; }
+      ptr[s.id]=last+1; if(k<n) warn.push(`${e.name} (${s.cls||""}): لا تكفي أسابيع حصة نشاط الفصل لإكمال ${n} حصص`); return; }
     const n=e.kind==="comp"?(num(e.sessions)||0):sessNum(e); if(!n) return;
     if(e.dom==="day"){ const w=parseInt(num(e.wk))||0; if(!w||!sw.includes(w)){ warn.push(`${e.name}: حدد أسبوع المناسبة`); return; }
       const free=[0,1,2,3,4].filter(d=>!offDays(w).includes(d)); for(let k=0;k<n;k++){ const d=free[k%free.length], p=1+Math.floor(k/free.length); out.push({e,k:k+1,w,d,p}); } return; }
@@ -815,7 +920,6 @@ function schedule(assign){
     let d=e.day===""||e.day===undefined?null:+e.day, p=e.per?+e.per:null;
     if(d===null||!p){
       /* اختيار الحصة: يوم أقل حملًا للفصل والمعلم، مع تنويع الحصص بدل تكديسها في حصة واحدة */
-      const load=(who,dd)=>{ let c=0; for(let pp=1;pp<=P;pp++) if(occ[key(who,dd,pp)]) c++; return c; };
       const pref=P-(ix++%Math.max(1,P-2));
       let found=null, best=1e9;
       for(let dd=0;dd<5;dd++) for(let pp=1;pp<=P;pp++){
@@ -838,6 +942,7 @@ function fillCards(){
   S.entries.forEach(e=>{ const r=entryRange(e,sch); if(!r) return; const c=e.card=e.card||{};
     const set=(k,v)=>{ if(!String(c[k]||"").trim()){ c[k]=v; n++; } };
     set("startDay",DAYS[r.a.d]); set("startWeek",String(r.a.w)); set("startDate",hj(dayDate(r.a.w,r.a.d)));
+    if(e.dom==="per"&&r.n<sessNum(e)){ if(!String(e.start||"").trim()) e.start=hj(dayDate(r.a.w,r.a.d)); return; } /* لم تكتمل لقاءاته السنوية في هذا الفصل */
     set("endDay",DAYS[r.b.d]); set("endWeek",String(r.b.w)); set("endDate",hj(dayDate(r.b.w,r.b.d)));
     if(!String(e.start||"").trim()) e.start=hj(dayDate(r.a.w,r.a.d)); });
   return n;
@@ -847,7 +952,7 @@ function vDist(){
   if(!sunday0()||!sw.length) return `<div class="card"><h2>التوزيع الأسبوعي</h2><p class="note">أكمل «تقويم الفصل الدراسي» في الخطوة الأولى (بداية الأسبوع الأول وعدد الأسابيع) ليتم توزيع الحصص.</p></div>`;
   const sch=schedule(false), P=perDay(), wsel=Math.min(Math.max(parseInt(S._dw)||sw[0],1),calWeeks());
   const cap=Math.ceil(P*5*0.1), clsMap={};
-  sch.out.forEach(x=>{ if(x.e.dom==="day") return; const c=x.e.cls||"—"; (clsMap[c]=clsMap[c]||{}); clsMap[c][x.w]=(clsMap[c][x.w]||0)+1; });
+  sch.out.forEach(x=>{ if(x.e.dom==="day"||x.e.dom==="per") return; const c=x.e.cls||"—"; (clsMap[c]=clsMap[c]||{}); clsMap[c][x.w]=(clsMap[c][x.w]||0)+1; });
   let h=`<div class="card"><h2>التوزيع الأسبوعي لحصص البرامج</h2>
     <p class="hint">كل برنامج يُنفذ حصة أسبوعيًا في يوم وحصة ثابتين حتى تكتمل حصصه، مع تجنب تعارض المعلم والفصل وتخطي الإجازات. البداية الافتراضية الأسبوع ${esc((S.cal.opts||{}).start||3)} (بعد أسبوعي التهيئة ووضع الخطة كما في القالب المقترح). عدّل اليوم أو الحصة أو أسبوع البداية لأي برنامج من «خطة البرامج والإسناد».</p>
     <div class="row"><button class="btn gold" data-act="fillCards">📅 تعبئة تواريخ بطاقات التنفيذ من التوزيع</button><span class="pill">${sch.out.length} حصة موزعة</span>${sch.warn.length?`<span class="pill warn">${sch.warn.length} تنبيه</span>`:""}</div>
@@ -857,10 +962,16 @@ function vDist(){
     <div class="scroll"><table class="tbl"><thead><tr><th>الفصل</th><th class="num">مجموع الحصص</th><th class="num">أعلى حصص في أسبوع</th><th class="num">متوسط أسبوعي</th></tr></thead><tbody>
     ${clsK.map(c=>{ const v=Object.values(clsMap[c]), t=v.reduce((a,b)=>a+b,0); return `<tr><td><b>${esc(c)}</b></td><td class="num">${t}</td><td class="num">${Math.max(...v)}</td><td class="num">${fmt(t/sw.length)}</td></tr>`; }).join("")}</tbody></table></div></div>`;
   h+=`<div class="card"><div class="row between"><h2 style="margin:0">جدول الأسبوع</h2><select data-k="_dw" style="max-width:220px">${Array.from({length:calWeeks()},(_,k)=>`<option value="${k+1}"${k+1===wsel?" selected":""}>الأسبوع ${k+1}${holSet().has(k+1)?" (إجازة)":""}</option>`).join("")}</select></div>
-    <div class="scroll" style="margin-top:10px">${weekGrid(sch,wsel,false)}</div></div>`;
+    <div class="scroll" style="margin-top:10px">${weekGrid(sch,wsel,false)}</div>
+    ${holSet().has(wsel)?"":`<div class="scroll" style="margin-top:10px">${perGrid(sch,wsel,false)}</div>`}</div>`;
   return h;
 }
-function cellTxt(x,pr){ const t=S.teachers.find(y=>y.id===x.e.teacher); const pctMark=x.e.teacher&&x.e.dom!=="day"?' <span class="p">5–10%</span>':"";
+function perGrid(sch,w,pr){
+  const xs=sch.out.filter(x=>x.w===w&&x.e.dom==="per"); if(!xs.length) return "";
+  return `<table class="${pr?"":"tbl "}wg pgrid" style="margin-top:6px"><thead><tr><th>الفترات اللاصفية</th>${PTIMES.map(t=>`<th>${t}</th>`).join("")}</tr></thead><tbody>
+    ${DAYS.map((dn,d)=>offDays(w).includes(d)?"":`<tr><td class="dn">${dn}</td>${PTIMES.map(t=>`<td>${xs.filter(x=>x.d===d&&x.t===t).map(x=>cellTxt(x)).join("")}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function cellTxt(x,pr){ const t=S.teachers.find(y=>y.id===x.e.teacher); const pctMark=x.e.teacher&&x.e.dom!=="day"&&x.e.dom!=="per"&&!slotOf(x.e)?' <span class="p">5–10%</span>':slotOf(x.e)?' <span class="p">نشاط</span>':"";
   return `<div class="gc${x.e.dom==="day"?" day":""}"><b>${esc(x.e.name)} ${x.k}</b><span>${esc(x.e.cls||"")}</span><span>${t?"أ/ "+esc(t.name):(x.e.dom==="day"?"رائد النشاط":"")}${pctMark}</span></div>`; }
 function weekGrid(sch,w,pr){
   const P=perDay(), ord=["الأولى","الثانية","الثالثة","الرابعة","الخامسة","السادسة","السابعة"];
@@ -876,7 +987,8 @@ function printDist(){
   for(let w=1;w<=calWeeks();w++){ const has=sch.out.some(x=>x.w===w);
     h+=`<section class="pg land">${hdr()}<h1>خطة برامج النشاط الطلابي للفصل الدراسي ${esc(semLabel())} — الأسبوع ${w}</h1>
       ${holSet().has(w)?`<p class="c" style="font-size:16pt;font-weight:800;margin-top:20mm">إجازة</p>`:has||w>2?weekGrid(sch,w,true):`<p class="c" style="font-size:15pt;font-weight:800;margin-top:20mm">${w===1?"أسبوع التهيئة والاستعداد":"وضع خطة النشاط الصفي واللاصفي"}</p>`}
-      <p class="fnote">(5–10%) الحصة من الحصص المتاحة من نسبة حصص المادة. ${sigsTxt()}</p></section>`; }
+      ${holSet().has(w)?"":perGrid(sch,w,true)}
+      <p class="fnote">(5–10%) الحصة من الحصص المتاحة من نسبة حصص المادة. (نشاط) حصة النشاط المعتمدة للفصل في الخطة الدراسية. ${sigsTxt()}</p></section>`; }
   return h;
 }
 function sigsTxt(){ return `رائد/ة النشاط: ${P(S.school.leader)||"................"} — مدير/ة المدرسة: ${P(S.school.principal)||"................"}`; }
@@ -893,7 +1005,7 @@ function contentBox(e,i){
     <div class="cgrid">
       <div><b>متطلبات التنفيذ:</b> ${esc(c.meta.req)}</div>
       <div><b>استراتيجيات التنفيذ:</b> ${esc(c.meta.strat)}</div>
-      <div><b>البرمجة الزمنية:</b> ${ss.length?`من الأسبوع ${ss[0].w} (${DAYS[ss[0].d]} ${esc(hj(dayDate(ss[0].w,ss[0].d)))}هـ) إلى الأسبوع ${ss[ss.length-1].w} — الحصة ${ss[0].p}`:"تظهر بعد إكمال التقويم والإسناد"}</div>
+      <div><b>البرمجة الزمنية:</b> ${ss.length?`من الأسبوع ${ss[0].w} (${DAYS[ss[0].d]} ${esc(hj(dayDate(ss[0].w,ss[0].d)))}هـ) إلى الأسبوع ${ss[ss.length-1].w} — ${ss[0].t?esc(ss[0].t):"الحصة "+ss[0].p}`:"تظهر بعد إكمال التقويم والإسناد"}</div>
       <div><b>الناتج المتوقع:</b> ${esc(c.product)}</div></div>
     <p class="hint" style="margin-top:6px">المقترح استرشادي قابل للتعديل. الإجراءات والأدوار والضوابط مبنية على دليل النشاط الطلابي (الإصدار الأول 1447هـ).</p></details>`;
 }
@@ -904,7 +1016,7 @@ function printProgPlan(e){
   return `<section class="pg pp-pg">${hdr()}<h1>خطة ${e.kind==="comp"?"مسابقة":"برنامج"}: ${P(e.name)}</h1>
   <table class="pp"><tr><td class="l">المجال</td><td>${P(dom)}</td><td class="l">عدد الحصص</td><td>${P(e.kind==="comp"?e.sessions:sessOf(e))}</td></tr>
   <tr><td class="l">الصف / الفصل</td><td>${P(e.cls)}</td><td class="l">المعلم/ة المنفذ/ة</td><td>${P(t?t.name:(e.dom==="day"?"رائد النشاط ومجلس النشاط":""))}</td></tr>
-  <tr><td class="l">الفصل الدراسي</td><td>${P(e.sem||S.school.sem)}</td><td class="l">موعد التنفيذ</td><td>${ss.length?`${P(DAYS[ss[0].d])} — الحصة ${ss[0].p} أسبوعيًا`:""}</td></tr></table>
+  <tr><td class="l">الفصل الدراسي</td><td>${P(e.sem||S.school.sem)}</td><td class="l">موعد التنفيذ</td><td>${ss.length?`${P(DAYS[ss[0].d])} — ${ss[0].t?P(ss[0].t):"الحصة "+ss[0].p} أسبوعيًا${slotOf(e)?" (حصة النشاط للفصل)":""}`:""}</td></tr></table>
   <h2>1) الأهداف وارتباطها بخطة المدرسة</h2><p>${P(c.goal)}.${dgoal?` ويرتبط بهدف مجال «${P(dom)}»: ${P(dgoal)}.`:""}</p>
   <h2>2) القيم والمهارات المستهدفة</h2><p>${P(c.skills)}.</p>
   <h2>3) الأنشطة والفعاليات (المحتوى) والبرمجة الزمنية</h2>
@@ -946,8 +1058,9 @@ const view=document.getElementById("app");
 function onField(e){
   const t=e.target, k=t.getAttribute&&t.getAttribute("data-k"); if(!k) return;
   setPath(k,/\.grp$/.test(k)?(t.value===""?"":+t.value):t.value);
+  { const m=/^entries\.(\d+)\.slot$/.exec(k); if(m){ const en=S.entries[+m[1]], sl=slotOf(en); if(en&&sl){ en.cls=sl.cls; en.teacher=sl.teacher||""; } } }
   document.querySelectorAll("[data-live]").forEach(updateLive); save();
-  if(e.type==="change"&&(k==="school.stage"||k==="school.dayPeriods"||/\.teacher$/.test(k)||/^cal\./.test(k)||k==="_dw"||/\.(day|per|wk)$/.test(k)||/teachers\.\d+\.pct$/.test(k))){ const y=window.scrollY; render(); window.scrollTo(0,y); }
+  if(e.type==="change"&&(k==="school.stage"||k==="school.dayPeriods"||/\.teacher$/.test(k)||/^cal\./.test(k)||k==="_dw"||/\.(day|per|wk)$/.test(k)||/teachers\.\d+\.pct$/.test(k)||/\.(slot|ptime|semN)$/.test(k)||/^slots\./.test(k)||/^school\.(perMin|periodMin)$/.test(k))){ const y=window.scrollY; render(); window.scrollTo(0,y); }
 }
 view.addEventListener("input",onField); view.addEventListener("change",onField);
 view.addEventListener("change",e=>{ const o=e.target.getAttribute&&e.target.getAttribute("data-opt"); if(o){ S.cal.opts[o]=e.target.checked; save(); } });
@@ -959,8 +1072,11 @@ document.addEventListener("click",e=>{
   const a=b.getAttribute("data-act"), i=+b.getAttribute("data-i");
   switch(a){
     case "tAdd": S.teachers.push({id:uid(),name:"",subject:"",weekly:"",weeks:"",pct:"5",avail:""}); break;
-    case "tDel": if(!confirm("حذف المعلم/ة؟ ستبقى البرامج المسندة له بدون معلم.")) return; { const id=S.teachers[i].id; S.entries.forEach(x=>{ if(x.teacher===id) x.teacher=""; }); S.teachers.splice(i,1); } break;
+    case "tDel": if(!confirm("حذف المعلم/ة؟ ستبقى البرامج المسندة له بدون معلم.")) return; { const id=S.teachers[i].id; S.entries.forEach(x=>{ if(x.teacher===id) x.teacher=""; }); S.slots.forEach(x=>{ if(x.teacher===id) x.teacher=""; }); S.teachers.splice(i,1); } break;
     case "eAdd": { const n=b.getAttribute("data-n"), it=libItem(n), gs=stageGroups(); const grp=gs.find(g=>String(it[2][g])!=="0"); S.entries.push({id:uid(),kind:it[0]==="per"?"per":"prog",dom:it[0],name:n,grp:grp==null?gs[0]:grp,cls:"",teacher:"",start:"",sem:"",card:{}}); toast("أُضيف: "+n); break; }
+    case "sAdd": S.slots.push({id:uid(),cls:"",teacher:"",day:"",per:""}); break;
+    case "sGen": { const cs=allClasses(); if(!cs.length){ alert("أدخل الفصول التي يدرّسها كل معلم في الخطوة السابقة أولًا."); return; } let n=0; cs.forEach(c=>{ if(!S.slots.some(x=>x.cls===c)){ S.slots.push({id:uid(),cls:c,teacher:"",day:"",per:""}); n++; } }); toast(n?`أُضيف ${n} فصلًا — أسند لكل فصل معلمه`:"جميع الفصول مضافة مسبقًا"); break; }
+    case "sDel": { const id=S.slots[i].id, has=S.entries.some(x=>x.slot===id); if(!confirm(has?"حذف حصة النشاط؟ ستتحول برامجها إلى «من نسبة حصص المادة».":"حذف حصة النشاط؟")) return; S.entries.forEach(x=>{ if(x.slot===id) x.slot=""; }); S.slots.splice(i,1); break; }
     case "cAdd": S.entries.push({id:uid(),kind:"comp",dom:"",name:"",sessions:"",cls:"",teacher:"",start:"",sem:"",card:{}}); break;
     case "eDel": if(!confirm("حذف البرنامج من الخطة مع بطاقة تنفيذه؟")) return; S.entries.splice(i,1); OPEN_CARD=null; break;
     case "cOpen": OPEN_CARD=OPEN_CARD===i?null:i; break;
