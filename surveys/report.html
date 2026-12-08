@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تقرير مؤشرات التوجيه الطلابي – متوسطة الحارث بن هشام</title>
+<style>
+  @font-face{font-family:"MOE";src:local("Helvetica Neue W23 for SKY Reg"),local("HelveticaNeueW23forSKY-Reg");font-weight:400}
+  @font-face{font-family:"MOE";src:local("Helvetica Neue W23 for SKY Bd"),local("HelveticaNeueW23foSKY-Bd");font-weight:700}
+  h1,h2,th,b{font-weight:700}
+  @page{size:A4 portrait;margin:10mm}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"MOE","Segoe UI",Tahoma,Arial,sans-serif;color:#1F2D2A;direction:rtl;background:#e9eeeb}
+  .page{width:210mm;min-height:277mm;margin:12px auto;background:#fff;padding:0 0 10mm;box-shadow:0 0 6px rgba(0,0,0,.15)}
+  .banner{display:flex;align-items:center;gap:14px;background:#113B48;color:#fff;padding:12px 10mm;border-bottom:5px solid #B4E1A0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .banner .mo{border-left:1px solid #7fb3a3;padding-left:14px;text-align:center}.banner .mo b{display:block;font-size:17px}.banner .mo span{font-size:9px;opacity:.8}
+  .banner .ad{font-size:12px;line-height:1.7}.banner .sc{margin-right:auto;background:#1d4f5e;border:1px solid #7fb3a3;border-radius:10px;padding:8px 18px;font-size:18px;font-weight:bold}
+  th,h1,h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .in{padding:0 10mm}
+  h1{font-size:19px;color:#206252;text-align:center;background:#C5E0B4;border:1px solid #7F9C8F;padding:8px;margin:10px 0}
+  h2{font-size:14.5px;color:#206252;background:#EEF7E9;border-right:5px solid #206252;padding:4px 8px;margin:10px 0 5px}
+  table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.3}
+  th{background:#B4E1A0;color:#206252;border:1px solid #7F9C8F;padding:4px}
+  td{border:1px solid #7F9C8F;padding:3.5px 5px;text-align:center}
+  td.t{text-align:right}
+  .big{font-size:30px;font-weight:bold;color:#206252}
+  .ok{color:#1e8449;font-weight:bold} .no{color:#c0392b;font-weight:bold}
+  .bars .r{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:12px}
+  .bars .r span:first-child{width:46%}
+  .bars .b{flex:1;height:12px;background:#e3ece7;position:relative}
+  .bars .b i{display:block;height:100%;background:#206252}
+  .bars .b:after{content:"";position:absolute;top:-3px;bottom:-3px;right:90%;border-right:2px dashed #c0392b}
+  .box{border:1px solid #7F9C8F;min-height:60px;padding:6px;font-size:12.5px}
+  .sign{display:flex;justify-content:space-around;margin-top:12px;font-size:13px;text-align:center;break-inside:avoid}
+  .sign b{color:#206252}
+  .note{font-size:11px;color:#5F6F6A;text-align:center;margin-top:12px}
+  .tools{text-align:center;margin:10px}
+  .tools button{font-family:inherit;font-size:16px;padding:10px 24px;border:0;border-radius:8px;background:#206252;color:#fff;cursor:pointer}
+  @media print{body{background:#fff}.page{margin:0;padding:0;box-shadow:none;width:auto;min-height:0}.tools{display:none}h1{margin:6px 0}}
+</style>
+</head>
+<body>
+<div class="tools"><button onclick="window.print()">طباعة / حفظ PDF</button></div>
+<div class="page"><div class="banner"><div class="mo"><b>وزارة التعليم</b><span>Ministry of Education</span></div><div class="ad">الإدارة العامة للتعليم<br>بالمنطقة الشرقية</div><div class="sc">متوسطة الحارث بن هشام</div></div><div class="in" id="r"></div></div>
+<script src="common.js"></script>
+<script>
+let D;
+(async () => {
+  const sid = new URLSearchParams(location.search).get('sid') || 'ALL';
+  const pin = store('gpin');
+  const box = document.getElementById('r');
+  if (!pin) { box.innerHTML = '<p style="padding:30px;font-size:16px">ادخل إلى شاشة المؤشرات برمز الدخول أولًا، ثم افتح التقرير منها.</p>'; return; }
+  box.innerHTML = '<p style="padding:30px;font-size:16px">جارٍ إعداد التقرير...</p>';
+  try { D = await api('report', { pin, sid }); }
+  catch (e) { box.innerHTML = '<p style="padding:30px;color:#c0392b">تعذر إعداد التقرير: ' + esc(e.message) + '</p>'; return; }
+  draw();
+})();
+function draw() {
+
+let hijri = '';
+try { hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date()); } catch(e) { hijri = new Date().toLocaleDateString(); }
+const sign = `<div class="sign"><div><b>الموجّه الطلابي</b><br>${esc(D.counselor)}<br>التوقيع:</div><div><b>مدير المدرسة</b><br>${esc(D.principal)}<br>التوقيع:<br>الختم:</div></div>
+  <p class="note">وُثّقت النتائج إلكترونيًا دون جمع أسماء المستجيبين، ودون تصوير، التزامًا بضوابط الخصوصية ودليل حوكمة العمل الاتصالي بوزارة التعليم.</p>`;
+const hd = t => { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(t + 'T12:00:00')); } catch(e) { return t; } };
+const pct = v => v == null ? '–' : v + '٪';
+const verdict = v => v == null ? '–' : (v >= 90 ? '<span class="ok">تحقق</span>' : '<span class="no">لم يتحقق</span>');
+let h = '';
+if (D.kind === 'ALL'){
+  const S = D.stats;
+  h += `<h1>التقرير الشامل لمؤشرات التوجيه الطلابي – التقويم الخارجي</h1>
+   <table><tr><th>المدرسة</th><td>${esc(D.school)}</td><th>تاريخ التقرير</th><td>${hijri}</td></tr></table>
+   <h2>حالة المؤشرات</h2><table><tr><th>م</th><th>المؤشر</th><th>الحد الأدنى</th><th>الشواهد المتوفرة</th><th>نتيجة القياس</th><th>الحكم</th></tr>
+   ${S.indicators.map(i => { let m = null;
+     if (i.survey){ const r = S.surveys[i.survey]; m = r.post.n ? r.post.pct : (r.pre.n ? r.pre.pct : null); }
+     if (i.n === 8) m = S.conduct;
+     const meas = (i.survey || i.n === 8);
+     return `<tr><td>${i.n}</td><td class="t">${esc(i.name)}</td><td>${i.min}</td><td>${i.have}</td><td>${meas ? pct(m) : 'لا يتطلب'}</td><td>${i.have >= i.min && (!meas || (m != null && m >= 90)) ? '<span class="ok">مكتمل</span>' : '<span class="no">يحتاج استكمال</span>'}</td></tr>`; }).join('')}</table>
+   <h2>نتائج الاستبانات</h2><table><tr><th>الاستبانة</th><th>المؤشر</th><th>قبلي (العدد)</th><th>قبلي</th><th>بعدي (العدد)</th><th>بعدي</th><th>التحسن</th></tr>
+   ${Object.keys(S.surveys).map(k => { const r = S.surveys[k]; const d = (r.pre.n && r.post.n) ? Math.round((r.post.pct - r.pre.pct) * 10) / 10 + ' نقطة' : '–';
+     return `<tr><td class="t">${esc(r.title)}</td><td>${r.ind}</td><td>${r.pre.n}</td><td>${pct(r.pre.pct)}</td><td>${r.post.n}</td><td>${pct(r.post.pct)}</td><td>${d}</td></tr>`; }).join('')}</table>
+   <h2>المشاركة حسب الصف (استبانات الطلاب)</h2><table><tr><th>الصف</th><th>عدد الطلاب</th><th>المستجيبون (قبلي)</th><th>المستجيبون (بعدي)</th></tr>
+   ${S.part.map(p => `<tr><td>${esc(p.grade)}</td><td>${p.total || '–'}</td><td>${p.pre}</td><td>${p.post}</td></tr>`).join('')}</table>` + sign;
+} else {
+  const sv = D.survey, r = D.res, ind = D.indicator;
+  const cur = r.post.n ? r.post : r.pre, curPh = r.post.n ? 'بعدي' : 'قبلي';
+  h += `<h1>تقرير نتائج استبانة: ${esc(sv.title)}</h1>
+   <table><tr><th>المؤشر</th><td class="t" colspan="3">(${ind[0]}) ${esc(ind[1])}</td></tr>
+   <tr><th>المدرسة</th><td>${esc(D.school)}</td><th>تاريخ التقرير</th><td>${hijri}</td></tr>
+   <tr><th>الفئة</th><td>${sv.who === 'parent' ? 'أولياء الأمور' : 'الطلاب'}</td><th>أداة القياس</th><td>استبانة إلكترونية (5 عبارات، مقياس ثلاثي)</td></tr></table>
+   <h2>النتيجة العامة</h2><table><tr><th>المرحلة</th><th>عدد المستجيبين</th><th>عدد المحققين</th><th>النسبة</th><th>المستهدف</th><th>الحكم</th></tr>
+   <tr><td>قبلي</td><td>${r.pre.n}</td><td>${r.pre.pass}</td><td>${pct(r.pre.pct)}</td><td>90٪</td><td>${verdict(r.pre.pct)}</td></tr>
+   <tr><td>بعدي</td><td>${r.post.n}</td><td>${r.post.pass}</td><td>${pct(r.post.pct)}</td><td>90٪</td><td>${verdict(r.post.pct)}</td></tr></table>
+   <p style="font-size:11.5px;color:#5F6F6A">طريقة الحساب: ${esc(sv.scale[0])} = 3، ${esc(sv.scale[1])} = 2، ${esc(sv.scale[2])} = 1. يُعدّ المستجيب محققًا للمؤشر إذا بلغت درجته ${D.passScore} من 15 (80٪) فأكثر. النسبة = المحققون ÷ المستجيبون × 100.</p>
+   <h2>نتائج العبارات (${curPh})</h2><table><tr><th>م</th><th>العبارة</th>${sv.scale.map(s => `<th>${esc(s)}</th>`).join('')}</tr>
+   ${sv.items.map((q, i) => `<tr><td>${i + 1}</td><td class="t">${esc(q)}</td>${cur.items[i].map(v => `<td>${v}٪</td>`).join('')}</tr>`).join('')}</table>
+   <div class="bars" style="margin-top:8px">${sv.items.map((q, i) => `<div class="r"><span>${i + 1}. ${esc(q)}</span><div class="b"><i style="width:${cur.items[i][0]}%"></i></div><span>${cur.items[i][0]}٪</span></div>`).join('')}
+   <p style="font-size:11px;color:#5F6F6A;margin:2px 0">الأعمدة: نسبة «${esc(sv.scale[0])}»، والخط المتقطع عند 90٪.</p></div>
+   <h2>نماذج من الاستجابات (${esc(D.samplePhase)} – ${D.samples.length} نماذج عشوائية دون أسماء)</h2>
+   <table><tr><th>م</th><th>التاريخ</th><th>${sv.who === 'parent' ? 'صف الابن' : 'الصف / الفصل'}</th>${sv.items.map((_, i) => `<th>ع${i + 1}</th>`).join('')}<th>الدرجة</th><th>محقق</th></tr>
+   ${D.samples.map((s, k) => `<tr><td>${k + 1}</td><td>${esc(hd(s.t))}</td><td>${esc(s.grade)}${s.cls ? ' / ' + s.cls : ''}</td>${s.a.map(v => `<td>${esc(sv.scale[v - 1] || '')}</td>`).join('')}<td>${s.score}</td><td>${s.score >= D.passScore ? 'نعم' : 'لا'}</td></tr>`).join('') || '<tr><td colspan="10">لا توجد استجابات بعد</td></tr>'}</table>
+   ${D.notes.length ? `<h2>نماذج من مقترحات أولياء الأمور</h2><ul style="font-size:12.5px">${D.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+   <h2>تفسير النتائج والتوصيات</h2><div class="box"></div>` + sign;
+}
+  document.getElementById('r').innerHTML = h;
+}
+</script>
+</body></html>

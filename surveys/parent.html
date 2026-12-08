@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استبانة رضا أولياء الأمور – متوسطة الحارث بن هشام</title>
+<meta property="og:title" content="استبانة رضا أولياء الأمور عن خدمات التوجيه الطلابي">
+<meta property="og:description" content="متوسطة الحارث بن هشام – دقيقة واحدة من وقتكم تساعدنا على خدمة أبنائكم بشكل أفضل">
+<link rel="stylesheet" href="common.css">
+<style>
+  .hello{font-size:17px}
+  .hello p{margin:6px 0}
+  .count{font-size:14px;color:var(--teal);text-align:center;margin:6px 0 0}
+  .thanks p{font-size:16px;max-width:520px;margin:8px auto}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><div class="mo"><b>وزارة التعليم</b>Ministry of Education</div>
+  <div><h1>استبانة رضا أولياء الأمور</h1><p>التوجيه الطلابي – متوسطة الحارث بن هشام</p></div></div></div>
+<div class="wrap" id="app"></div>
+<div class="foot">التوجيه الطلابي – متوسطة الحارث بن هشام<br>الموجّه الطلابي: سعيد بن أحمد المالكي</div>
+<script src="common.js"></script>
+<script>
+const S = SURVEYS.P5;
+let st;
+function reset(){ st = { grade:null, a:[0,0,0,0,0], note:'', done:false }; render(); scrollTo(0,0); }
+function render(){
+  const app = document.getElementById('app');
+  if (st.done){
+    app.innerHTML = `<div class="card done thanks"><div class="ok">✓</div>
+      <h2>شكرًا لكم.. وصلت استجابتكم بنجاح</h2>
+      <p>نقدّر لكم وقتكم واهتمامكم، ونعدكم بأن تكون آراؤكم ومقترحاتكم محل عناية في تطوير خدمات التوجيه الطلابي.</p>
+      <p>دمتم شركاء أوفياء في نجاح أبنائنا وتميّزهم.</p>
+      <div class="sig">الموجّه الطلابي<br><b>سعيد بن أحمد المالكي</b><br><span class="muted">متوسطة الحارث بن هشام</span></div>
+      <p class="muted" style="margin-top:18px">لديكم أكثر من ابن في المدرسة؟ يسعدنا رأيكم عن كل ابن.</p>
+      <button class="btn ghost" onclick="reset()">تعبئة الاستبانة لابن آخر</button></div>`;
+    return;
+  }
+  const answered = st.a.filter(x => x > 0).length, ok = st.grade && answered === 5;
+  app.innerHTML = `
+    <div class="card hello">
+      <p><b>ولي الأمر الكريم،</b></p>
+      <p>السلام عليكم ورحمة الله وبركاته،</p>
+      <p>نشكر لكم شراكتكم الدائمة مع المدرسة في تربية أبنائنا ومتابعتهم، ويسعدنا أن نستطلع رأيكم في خدمات التوجيه الطلابي؛ فملاحظاتكم هي أساس تطوير برامجنا لخدمة أبنائكم.</p>
+      <div class="sig">الموجّه الطلابي: <b>سعيد بن أحمد المالكي</b></div>
+    </div>
+    <div class="note"><b>طريقة التعبئة (أقل من دقيقة):</b>
+      <ol class="steps"><li>اختر صف ابنك.</li><li>اختر لكل عبارة ما يعبّر عن رأيك: موافق، أو إلى حد ما، أو غير موافق.</li><li>اكتب مقترحاتك إن رغبت، ثم اضغط «إرسال».</li></ol>
+      <div class="muted" style="margin-top:6px">لا يُطلب الاسم، والإجابات سرية وتُستخدم لأغراض التطوير فقط.</div></div>
+    <div class="card"><h2>1. صف الابن</h2><div class="chips">${GRADES.map((g,i)=>`<button class="chip ${st.grade===g?'on':''}" onclick="st.grade=GRADES[${i}];keep()">${esc(g)}</button>`).join('')}</div></div>
+    <div class="card"><h2>2. رأيكم في خدمات التوجيه الطلابي</h2>
+      ${S.items.map((q,i)=>`<div class="q"><p>${i+1}. ${esc(q)}</p><div class="chips">${S.scale.map((o,j)=>`<button class="chip ${st.a[i]===j+1?'on':''}" onclick="st.a[${i}]=${j+1};keep()">${esc(o)}</button>`).join('')}</div></div>`).join('')}
+      <div class="count">أجبتم عن ${answered} من 5 عبارات</div></div>
+    <div class="card"><h2>3. مقترحاتكم (اختياري)</h2>
+      <textarea id="note" rows="3" placeholder="اكتب أي ملاحظة أو مقترح يساعدنا على خدمة ابنكم بشكل أفضل" oninput="st.note=this.value">${esc(st.note)}</textarea></div>
+    <div class="err" id="err"></div>
+    <div class="row"><span class="muted">${ok ? 'شكرًا لكم، يمكنكم الإرسال الآن' : (st.grade ? 'أكملوا جميع العبارات للإرسال' : 'اختاروا صف الابن أولًا')}</span>
+      <button class="btn" id="go" ${ok?'':'disabled'} onclick="send()">إرسال</button></div>`;
+}
+function keep(){ const y=scrollY; const n=document.getElementById('note'); if (n) st.note=n.value; render(); scrollTo(0,y); }
+async function send(){
+  const b=document.getElementById('go'); b.disabled=true; b.innerHTML='<span class="spin"></span> جارٍ الإرسال';
+  try { await api('parent', { payload: { grade: st.grade, answers: st.a, note: st.note } }); st.done=true; render(); scrollTo(0,0); }
+  catch(e){ document.getElementById('err').textContent=e.message; b.disabled=false; b.textContent='إرسال'; }
+}
+reset();
+</script>
+</body></html>

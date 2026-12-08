@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>شاشة مؤشرات التوجيه الطلابي – متوسطة الحارث بن هشام</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .wrap{max-width:1280px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .kpi b{display:block;font-size:30px;color:var(--teal)}
+  .ind{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;border-top:6px solid var(--line)}
+  .ind.g{border-top-color:var(--ok)} .ind.a{border-top-color:var(--amber)} .ind.r{border-top-color:var(--red)}
+  .ind h3{margin:0 0 8px;font-size:16px;line-height:1.5}
+  .num{display:inline-block;background:var(--teal);color:#fff;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px;margin-left:6px;font-size:14px}
+  .line{display:flex;justify-content:space-between;font-size:14px;margin:8px 0 4px}
+  .tag{font-size:13px;padding:2px 10px;border-radius:12px;background:var(--soft);color:var(--teal)}
+  .tag.g{background:#e3f4e8;color:var(--ok)} .tag.a{background:#fdf2e0;color:var(--amber)} .tag.r{background:#fbe5e2;color:var(--red)}
+  .bar.t>i{background:var(--amber)} .bar.ok>i{background:var(--ok)}
+  .mark{position:relative} .mark:after{content:"";position:absolute;top:-3px;bottom:-3px;right:90%;border-right:2px dashed var(--red)}
+  .qr{display:flex;gap:20px;flex-wrap:wrap}
+  .qr div{text-align:center} .qr img{width:150px;height:150px;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff}
+  a{color:var(--teal)} .small{font-size:12px;word-break:break-all}
+  .btn.s{padding:8px 14px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="top"><div class="in" style="max-width:1280px"><div class="mo"><b>وزارة التعليم</b>Ministry of Education</div>
+  <div><h1>شاشة مؤشرات التوجيه الطلابي – التقويم الخارجي</h1><p>متوسطة الحارث بن هشام – الموجّه الطلابي: سعيد بن أحمد المالكي</p></div></div></div>
+<div class="wrap" id="app">
+  <div class="card" style="max-width:380px;margin:40px auto">
+    <h2>رمز الدخول</h2><input id="pin" type="password" inputmode="numeric" onkeydown="if(event.key==='Enter')login()">
+    <div class="err" id="err"></div><button class="btn" onclick="login()">دخول</button>
+  </div>
+</div>
+<script src="common.js"></script>
+<script>
+let PIN = '', S = null;
+PIN = store('gpin') || '';
+function login(){ PIN = document.getElementById('pin').value.trim(); load(); }
+async function load(){
+  const x=document.getElementById('err'); if (x) x.textContent='جارٍ التحميل...';
+  try { S = await api('stats', { pin: PIN }); store('gpin', PIN); render(); }
+  catch(e){ if (x) x.textContent = e.message; else alert(e.message); if (/رمز/.test(e.message)) { PIN=''; store('gpin', null); } }
+}
+function latest(r){ return r.post.n ? { v: r.post.pct, ph: 'بعدي' } : (r.pre.n ? { v: r.pre.pct, ph: 'قبلي' } : null); }
+function status(ind){
+  const evOk = ind.have >= ind.min;
+  let m = null;
+  if (ind.survey) m = latest(S.surveys[ind.survey]);
+  if (ind.n === 8 && S.conduct != null) m = { v: S.conduct, ph: 'نور' };
+  const needM = !!ind.survey || ind.n === 8;
+  if (!evOk) return 'r';
+  if (needM && (!m || m.v < 90)) return 'a';
+  return 'g';
+}
+const LBL = { g: 'مكتمل', a: 'يحتاج استكمال', r: 'ناقص' };
+function pctBar(v){ const c = v >= 90 ? 'ok' : 't'; return `<div class="bar mark ${c}"><i style="width:${Math.min(v||0,100)}%"></i></div>`; }
+function render(){
+  const stu = S.surveys.S6.pre.n + S.surveys.S6.post.n, par = S.surveys.P5.pre.n + S.surveys.P5.post.n;
+  const done = S.indicators.filter(i => status(i) === 'g').length;
+  let h = `<div class="kpis">
+    <div class="kpi">مرحلة القياس الحالية<b>${esc(S.phase)}</b>
+      <button class="btn s ${S.phase==='قبلي'?'':'ghost'}" onclick="phase('قبلي')">قبلي</button> <button class="btn s ${S.phase==='بعدي'?'':'ghost'}" onclick="phase('بعدي')">بعدي</button></div>
+    <div class="kpi">استجابات الطلاب<b>${stu}</b><span class="muted">قبلي ${S.surveys.S6.pre.n} – بعدي ${S.surveys.S6.post.n}</span></div>
+    <div class="kpi">استجابات أولياء الأمور<b>${par}</b><span class="muted">${S.parentsTarget ? 'من ' + S.parentsTarget + ' مستهدف' : ''}</span></div>
+    <div class="kpi">المؤشرات المكتملة<b>${done} / 9</b><button class="btn s ghost" onclick="load()">تحديث</button></div></div>`;
+  h += `<div class="card"><h2>نسبة المشاركة حسب الصف</h2>${S.part.map(p => {
+      const v = p.total ? Math.round(Math.max(p.pre, p.post) / p.total * 100) : 0;
+      return `<div class="line"><span>${esc(p.grade)}</span><span class="muted">قبلي ${p.pre} – بعدي ${p.post}${p.total ? ' من ' + p.total + ' (' + v + '٪)' : ' (أدخل عدد الطلاب في الإعدادات)'}</span></div><div class="bar"><i style="width:${Math.min(v,100)}%"></i></div>`; }).join('')}</div>`;
+  h += `<div class="grid">${S.indicators.map(i => {
+    const s = status(i);
+    let m = '';
+    if (i.survey){ const r = S.surveys[i.survey];
+      m = `<div class="line"><span>نتيجة الاستبانة (المستهدف 90٪)</span><span class="muted">${r.pre.n ? 'قبلي ' + r.pre.pct + '٪' : 'قبلي –'} | ${r.post.n ? 'بعدي ' + r.post.pct + '٪' : 'بعدي –'}</span></div>${pctBar(latest(r) ? latest(r).v : 0)}
+        <div class="row"><span class="muted">${r.pre.n + r.post.n} استجابة</span><button class="btn s" onclick="rep('${i.survey}')">طباعة التقرير</button></div>`; }
+    if (i.n === 8) m = `<div class="line"><span>نسبة الالتزام من نور (المستهدف 90٪)</span><span class="muted">${S.conduct != null ? S.conduct + '٪' : 'أدخلها في الإعدادات'}</span></div>${pctBar(S.conduct || 0)}`;
+    return `<div class="ind ${s}"><h3><span class="num">${i.n}</span>${esc(i.name)}</h3>
+      <div class="line"><span>الشواهد</span><span><span class="tag ${s}">${LBL[s]}</span> ${i.have} من ${i.min} فأكثر</span></div>
+      <div class="bar ${i.have >= i.min ? 'ok' : 't'}"><i style="width:${Math.min(i.have / i.min * 100, 100)}%"></i></div>${m}</div>`; }).join('')}</div>`;
+  const base = location.href.replace(/[^/]*([?#].*)?$/, ''), su = base, pu = base + 'parent.html', qr = u => 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(u);
+  h += `<div class="card" style="margin-top:12px"><h2>التقارير والروابط</h2>
+    <div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" onclick="rep('ALL')">التقرير الشامل للمؤشرات</button>
+    <button class="btn ghost" onclick="rep('S6')">تقرير الهوية (6)</button><button class="btn ghost" onclick="rep('S7')">تقرير الصحة (7)</button>
+    <button class="btn ghost" onclick="rep('S9')">تقرير التنوع (9)</button><button class="btn ghost" onclick="rep('P5')">تقرير أولياء الأمور (5)</button></div>
+    <div class="qr" style="margin-top:16px"><div><img src="${qr(su)}" alt=""><p>استبانة الطلاب</p><a class="small" href="${su}" target="_blank">${esc(su)}</a></div>
+    <div><img src="${qr(pu)}" alt=""><p>استبانة أولياء الأمور</p><a class="small" href="${pu}" target="_blank">${esc(pu)}</a></div></div>
+    <p class="muted">عدد الشواهد ونسبة الالتزام وعدد الطلاب تُحدَّث من ورقتي «الشواهد» و«الإعدادات» في ملف Google Sheets.</p></div>`;
+  document.getElementById('app').innerHTML = h;
+}
+async function phase(p){ try { await api('phase', { pin: PIN, phase: p }); load(); } catch(e){ alert(e.message); } }
+function rep(sid){ window.open('report.html?sid=' + sid, '_blank'); }
+if (PIN) load();
+</script>
+</body></html>

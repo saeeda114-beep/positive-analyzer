@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استبانات التوجيه الطلابي – متوسطة الحارث بن هشام</title>
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="top"><div class="in"><div class="mo"><b>وزارة التعليم</b>Ministry of Education</div>
+  <div><h1>استبانات التوجيه الطلابي</h1><p>متوسطة الحارث بن هشام</p></div></div></div>
+<div class="wrap" id="app"></div>
+<div class="foot">التوجيه الطلابي – الموجّه الطلابي: سعيد بن أحمد المالكي</div>
+<script src="common.js"></script>
+<script>
+const LIST = [SURVEYS.S6, SURVEYS.S7, SURVEYS.S9];
+let CLASSES = 3, st;
+api('config').then(d => { if (d && d.classes) { CLASSES = d.classes; if (st.step === 0) render(); } }).catch(() => {});
+function reset(){ st = { step: 0, grade: null, cls: null, ans: {} }; LIST.forEach(s => st.ans[s.id] = [0,0,0,0,0]); render(); scrollTo(0,0); }
+function progress(){ const p = st.step === 'done' ? 100 : Math.round(st.step / LIST.length * 100); return `<div class="bar" style="margin-bottom:12px"><i style="width:${p}%"></i></div>`; }
+function render(){
+  const app = document.getElementById('app');
+  if (st.step === 'done'){
+    app.innerHTML = `<div class="card done"><div class="ok">✓</div><h2>تم تسجيل استجابتك بنجاح</h2>
+      <p class="muted">شكرًا لمشاركتك، إجاباتك تساعدنا على تطوير برامج المدرسة.</p>
+      <button class="btn" onclick="reset()">تعبئة مرة أخرى</button></div>`;
+    return;
+  }
+  if (st.step === 0){
+    app.innerHTML = progress() + `<div class="note">عزيزي الطالب: أجب بصدق عن ثلاث استبانات قصيرة (5 عبارات لكل منها)، ولا تكتب اسمك؛ إجاباتك سرية.</div>
+      <div class="card"><h2>اختر صفك</h2><div class="chips">${GRADES.map((g,i)=>`<button class="chip ${st.grade===g?'on':''}" onclick="st.grade=GRADES[${i}];render()">${esc(g)}</button>`).join('')}</div></div>
+      <div class="card"><h2>اختر فصلك</h2><div class="chips">${Array.from({length:CLASSES},(_,i)=>i+1).map(n=>`<button class="chip ${st.cls===n?'on':''}" onclick="st.cls=${n};render()">${n}</button>`).join('')}</div></div>
+      <div class="row"><span></span><button class="btn" ${st.grade&&st.cls?'':'disabled'} onclick="st.step=1;render();scrollTo(0,0)">ابدأ</button></div>`;
+    return;
+  }
+  const s = LIST[st.step-1], a = st.ans[s.id], complete = a.every(x=>x>0), last = st.step === LIST.length;
+  app.innerHTML = progress() + `<div class="card"><p class="muted" style="margin:0">الجزء ${st.step} من ${LIST.length}</p><h2>${esc(s.title)}</h2>
+    ${s.items.map((q,i)=>`<div class="q"><p>${i+1}. ${esc(q)}</p><div class="chips">${s.scale.map((o,j)=>`<button class="chip ${a[i]===j+1?'on':''}" onclick="pick('${s.id}',${i},${j+1})">${esc(o)}</button>`).join('')}</div></div>`).join('')}
+    </div><div class="err" id="err"></div>
+    <div class="row"><button class="btn ghost" onclick="st.step--;render();scrollTo(0,0)">السابق</button>
+    <button class="btn" id="next" ${complete?'':'disabled'} onclick="${last?'send()':'st.step++;render();scrollTo(0,0)'}">${last?'إرسال':'التالي'}</button></div>`;
+}
+function pick(id,i,v){ st.ans[id][i]=v; const y=scrollY; render(); scrollTo(0,y); }
+async function send(){
+  const b=document.getElementById('next'); b.disabled=true; b.innerHTML='<span class="spin"></span> جارٍ الإرسال';
+  try { await api('student', { payload: { grade: st.grade, cls: st.cls, answers: st.ans } }); st.step='done'; render(); scrollTo(0,0); }
+  catch(e){ document.getElementById('err').textContent=e.message; b.disabled=false; b.textContent='إرسال'; }
+}
+reset();
+</script>
+</body></html>
