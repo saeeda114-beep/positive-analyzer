@@ -1225,7 +1225,25 @@ let IMP=null;
    1-4-1-1 الرخصة المهنية = 1-4-1-4 في النموذج، 1-4-1-2 التطوير المهني = 1-4-1-5، 1-4-1-3 التقويم الذاتي = 1-4-1-6،
    و1-4-1-4 في التقرير (تنفيذ خطة التحسين) ليس ضمن جداول النموذج. بقية الرموز متطابقة. */
 const REPORT_MAP = {"1-4-1-1":"1-4-1-4","1-4-1-2":"1-4-1-5","1-4-1-3":"1-4-1-6","1-4-1-4":null,"1-4-1-5":null,"1-4-1-6":null};
-function mapReport(ind){ const out={}; for(const k in ind){ const t=Object.prototype.hasOwnProperty.call(REPORT_MAP,k)?REPORT_MAP[k]:k; if(t) out[t]=ind[k]; } return out; }
+/* الترقيم المحدّث في بعض التقارير (مثل التقويم الخارجي 1448هـ): أُضيفت مؤشرات وتغيّر ترتيب أخرى،
+   فتُطابق بالمعنى مع جداول النموذج الإشرافي:
+   1-2-1-3 مناخ آمن (ليس في النموذج)، 1-2-1-4 قواعد السلوك والمواظبة = 1-2-1-3، 1-2-1-5 السلوك الإيجابي = 1-2-1-4،
+   1-2-1-6 البرامج الإثرائية = 1-2-1-5، 2-1-1-9 المهارات الرقمية (ليس في النموذج)، 2-1-1-10 الدافعية = 2-1-1-9،
+   2-2-1-2 تحليل نتائج التقويم = 2-2-1-3، 2-2-1-3 التغذية الراجعة = 2-2-1-4 (و2-2-1-2 في النموذج لا يقابله مؤشر). */
+const REPORT_MAP_V2 = Object.assign({}, REPORT_MAP, {"1-2-1-3":null,"1-2-1-4":"1-2-1-3","1-2-1-5":"1-2-1-4","1-2-1-6":"1-2-1-5",
+  "2-1-1-9":null,"2-1-1-10":"2-1-1-9","2-2-1-2":"2-2-1-3","2-2-1-3":"2-2-1-4"});
+const RVER = {v1:"ترقيم مطابق للنموذج الإشرافي", v2:"الترقيم المحدّث (فيه 2-1-1-10 و1-2-1-6)"};
+function detectVer(raw){
+  const h=c=>(raw||[]).indexOf(c)>-1;
+  if(h("2-1-1-10")||h("1-2-1-6")) return "v2";
+  if(h("1-5-1-1")||h("1-5-1-2")||h("2-2-1-4")) return "v1";
+  return "v1";
+}
+function verMap(ver){ return ver==="v2"?REPORT_MAP_V2:REPORT_MAP; }
+function mapCode(c,ver){ const M=verMap(ver); return Object.prototype.hasOwnProperty.call(M,c)?M[c]:c; }
+function mapReport(ind,ver){ const out={}; for(const k in ind){ const t=mapCode(k,ver); if(t) out[t]=ind[k]; } return out; }
+function impVer(){ return (IMP&&IMP.ver)||(IMP&&IMP.res&&IMP.res.ver)||"v1"; }
+function impInd(){ const r=IMP.res; return stageMap(mapReport(r.rawInd||{},impVer()),impStage()); }
 function pv(v){ return String(Math.round(v*10000)/10000); }
 /* المرحلة من اسم المدرسة في عنوان التقرير (ابتدائية/متوسطة/ثانوية)، وإلا تُختار يدويًا */
 function stageFromName(n){ n=String(n||"").trim(); return /^ثانوي/.test(n)?"ثانوي":/^متوسط/.test(n)?"متوسط":/^ابتدائي/.test(n)?"ابتدائي":""; }
@@ -1244,7 +1262,7 @@ function stageMap(ind,st){
 function unusedCodes(r,st){
   const ids=allItems().filter(x=>applies(x.id,st)).map(x=>x.id);
   return (r.raw||[]).filter(c=>{
-    let t=Object.prototype.hasOwnProperty.call(REPORT_MAP,c)?REPORT_MAP[c]:c;
+    let t=mapCode(c,impVer());
     if(!t) return true;
     if(st==="ثانوي"){ if(t==="3-1-1-1") t="SEC-T"; else if(t==="3-1-1-2") t="SEC-Q"; }
     return ids.indexOf(t)<0;
@@ -1264,7 +1282,7 @@ function renderImport(){
   const box=document.getElementById("impStatus"); if(!box||!IMP) return;
   if(IMP.busy){ box.innerHTML=`<div class="note">⏳ ${esc(IMP.msg)}</div>`; return; }
   if(IMP.err){ box.innerHTML=`<div class="warnbar">⚠️ ${esc(IMP.err)}</div>`; return; }
-  const r=IMP.res, st=impStage(), ind=stageMap(r.ind,st), ours=allItems().filter(x=>applies(x.id,st));
+  const r=IMP.res, st=impStage(), ind=impInd(), ours=allItems().filter(x=>applies(x.id,st));
   const found=ours.filter(x=>ind[x.id]!==undefined), missing=ours.filter(x=>ind[x.id]===undefined), extra=unusedCodes(r,st);
   const evRows=EVAL_ROWS.map(e=>`<tr><td>${e[1]}</td><td class="num">${r.eval[e[0]]!==undefined?`<b>${esc(r.eval[e[0]])}%</b> ${lvBadge(r.eval[e[0]])}`:'<span class="no">لم يُقرأ — أدخله يدويًا</span>'}</td></tr>`).join("");
   box.innerHTML=`<div class="sugg"><b>تمت قراءة ${r.pages} صفحة.</b> راجع القيم المستخرجة مقابل التقرير ثم اضغط «اعتماد القيم».</div>
@@ -1273,6 +1291,7 @@ function renderImport(){
         <tr><td>اسم المدرسة</td><td>${esc(r.name||"—")}</td></tr>
         <tr><td>الرقم الوزاري</td><td>${esc(r.mno||"—")}</td></tr>
         <tr><td>نوع التقرير</td><td>${esc(r.type||"—")}</td></tr>
+        <tr><td>ترقيم المؤشرات في التقرير</td><td><select id="impVer" style="width:auto">${Object.keys(RVER).map(k=>`<option value="${k}"${k===impVer()?" selected":""}>${RVER[k]}</option>`).join("")}</select><br><span class="hint" style="margin:0">حُدد تلقائيًا من رموز التقرير، وغيّره إن لم يطابق.</span></td></tr>
         <tr><td>مرحلة المدرسة</td><td><select id="impStage" style="width:auto">${["","ابتدائي","متوسط","ثانوي"].map(o=>`<option value="${o}"${o===st?" selected":""}>${o||"— اختر —"}</option>`).join("")}</select>${st?"":'<br><span class="no">اختر المرحلة لمطابقة مؤشرات نواتج التعلم</span>'}</td></tr>${evRows}</tbody></table></div>
       <div><table class="tbl"><thead><tr><th>مؤشرات النموذج الإشرافي</th></tr></thead><tbody>
         <tr><td><span class="ok">✔ مستخرجة: ${found.length} من ${ours.length}</span></td></tr>
@@ -1291,9 +1310,9 @@ function wordsOf(data){
   return out;
 }
 function parseTextSeq(txt,res){
-  const tok=txt.match(/\d-\d-\d-\d|\d{1,3}(?:\.\d+)?\s*%/g)||[], used={};
+  const tok=txt.match(/\d-\d-\d-\d{1,2}(?!\d)|\d{1,3}(?:\.\d+)?\s*%/g)||[], used={};
   tok.forEach((t,i)=>{
-    if(!/^\d-\d-\d-\d$/.test(t)) return;
+    if(!/^\d-\d-\d-\d{1,2}$/.test(t)) return;
     const isP=j=>j>=0&&j<tok.length&&!used[j]&&/%$/.test(tok[j]);
     const j=isP(i-1)?i-1:(isP(i+1)?i+1:-1);
     if(j>-1){ used[j]=1; const v=parseFloat(tok[j]); if(v<=100) res.ind[t]=pv(v); }
@@ -1345,7 +1364,7 @@ async function importReport(file){
       impSet(`قراءة الصفحة ${p} من ${pdf.numPages}...`);
       const page=await pdf.getPage(p);
       const tc=await page.getTextContent(), txt=tc.items.map(i=>i.str).join(" ");
-      if(/\d-\d-\d-\d/.test(txt)){ parseTextSeq(txt,res); continue; }
+      if(/\d-\d-\d-\d{1,2}/.test(txt)){ parseTextSeq(txt,res); continue; }
       const vp=page.getViewport({scale:1650/page.getViewport({scale:1}).width});
       const cv=document.createElement("canvas"); cv.width=Math.round(vp.width); cv.height=Math.round(vp.height);
       await page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
@@ -1361,7 +1380,7 @@ async function importReport(file){
       wordsOf(data).forEach(w=>{
         const t=String(w.text||"").replace(/[|,،]/g,"").trim(), b=w.bbox||{};
         const cx=(b.x0+b.x1)/2, cy=(b.y0+b.y1)/2;
-        let m=t.match(/^(\d)-(\d)-(\d)-(\d)$/); if(m) codes.push({code:m.slice(1).join("-"),cx,cy});
+        let m=t.match(/^(\d)-(\d)-(\d)-(\d{1,2})$/); if(m) codes.push({code:m.slice(1).join("-"),cx,cy});
         m=t.match(/^(\d{1,3}(?:\.\d+)?)%$/); if(m && parseFloat(m[1])<=100) pcts.push({v:parseFloat(m[1]),cx,cy,used:false});
         m=t.match(/^[S$5]-(\d{4,6})$/); if(m && !res.mno) res.mno="S-"+m[1];
       });
@@ -1386,8 +1405,9 @@ async function importReport(file){
       }
     }
     if(worker) await worker.terminate();
-    res.raw=Object.keys(res.ind);
-    res.ind=mapReport(res.ind);
+    res.raw=Object.keys(res.ind); res.rawInd=Object.assign({},res.ind);
+    res.ver=detectVer(res.raw);
+    res.ind=mapReport(res.ind,res.ver);
     res.stage=stageFromName(res.name);
     if(!Object.keys(res.ind).length && !Object.keys(res.eval).length) throw new Error("لم أتمكن من قراءة نسب من هذا الملف. تأكد أنه تقرير التقويم المدرسي المنزّل من المنصة، أو أدخل النسب يدويًا.");
     IMP={res};
@@ -1399,7 +1419,7 @@ function applyImport(){
   const r=IMP.res; let n=0;
   for(const k in r.eval){ S.evalVals[k]=r.eval[k]; n++; }
   if(r.type) S.evalType=r.type;
-  const st=impStage(), ind=stageMap(r.ind,st);
+  const st=impStage(), ind=impInd();
   allItems().forEach(x=>{ if(!applies(x.id,st)) return; if(ind[x.id]!==undefined){ S.ind[x.id]=ind[x.id]; n++; } });
   const cbx=document.getElementById("impBasic");
   if(cbx&&cbx.checked){ if(r.name&&!S.school.name) S.school.name=r.name; if(r.mno&&!S.school.ministryNo) S.school.ministryNo=r.mno; if(st&&!S.school.stage) S.school.stage=st; }
@@ -1524,6 +1544,7 @@ function onField(e){
 view.addEventListener("input",onField);
 view.addEventListener("change",onField);
 view.addEventListener("change",e=>{ if(e.target&&e.target.id==="impStage"&&IMP&&IMP.res){ IMP.stage=e.target.value; renderImport(); } });
+view.addEventListener("change",e=>{ if(e.target&&e.target.id==="impVer"&&IMP&&IMP.res){ IMP.ver=e.target.value; renderImport(); } });
 view.addEventListener("change",e=>{ if(e.target&&e.target.id==="repFile"){ const f=e.target.files[0]; e.target.value=""; importReport(f); } });
 view.addEventListener("change",e=>{ if(e.target&&e.target.id==="nafsFile"){ const f=e.target.files[0]; e.target.value=""; importNafs(f); } });
 document.getElementById("steps").addEventListener("click",e=>{ const b=e.target.closest("[data-step]"); if(b) go(+b.getAttribute("data-step")); });
