@@ -66,6 +66,11 @@ textarea{min-height:70px;resize:vertical;line-height:1.7;}
 .lv{display:inline-block;font-size:11.5px;font-weight:800;color:#fff;border-radius:20px;padding:1px 9px;white-space:nowrap;}
 .lv.ex{background:var(--lv-ex);} .lv.pr{background:var(--lv-pr);} .lv.st{background:var(--lv-st);} .lv.pp{background:var(--lv-pp);} .lv.na{background:#a9b6bd;}
 .legend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center;}
+.wkbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
+.wk{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-family:inherit;font-weight:800;font-size:13px;color:var(--navy-800);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.4;}
+.wk small{font-weight:500;font-size:11px;color:var(--muted);}
+.wk.on{background:var(--navy-800);color:#fff;border-color:var(--navy-800);}
+.wk.on small{color:#d7e3ea;}
 .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:#e8f3ef;color:#13704b;margin-inline-start:6px;}
 .tag.opp{background:#eaf1fb;color:#1f5fa8;}
 
@@ -458,6 +463,7 @@ function blank(){
     team:[],
     plan:{rows:[], recs:""},
     exec:[],
+    execCfg:{weeks:"",start:""}, execSel:0,
     step:0
   };
 }
@@ -475,6 +481,9 @@ function load(){
   if(!d.nafs||typeof d.nafs!=="object") d.nafs={vals:{}};
   if(!d.nafs.vals) d.nafs.vals={};
   ["prio","team","exec","teachers"].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=b[k]; });
+  if(!d.execCfg||typeof d.execCfg!=="object") d.execCfg=b.execCfg;
+  for(const k in b.execCfg){ if(typeof d.execCfg[k]!=="string") d.execCfg[k]=b.execCfg[k]; }
+  if(!(d.execSel>=0)) d.execSel=0;
   /* توحيد مسمى «عال» كما في النموذج */
   d.prio.forEach(p=>{ if(p.level==="عالٍ") p.level="عال"; });
   for(const k in d.domLevel){ if(d.domLevel[k]==="عالٍ") d.domLevel[k]="عال"; }
@@ -517,6 +526,17 @@ function allItems(){
   })));
   return out;
 }
+/* المؤشرات المنطبقة على مرحلة المدرسة: مؤشرا التحصيلي والقدرات للمرحلة الثانوية فقط،
+   ومؤشرات الاختبارات الوطنية (نافس) للابتدائي والمتوسط فقط. إن لم تُحدد المرحلة تظهر جميعها. */
+const NAFS_IDS=["3-1-1-1","3-1-1-2","3-1-1-3","3-1-1-4","3-1-1-5","3-1-1-6"];
+function applies(id,stage){
+  const s=stage===undefined?S.school.stage:stage;
+  if(!s) return true;
+  if(String(id).indexOf("SEC-")===0) return s==="ثانوي";
+  if(NAFS_IDS.indexOf(id)>-1) return s!=="ثانوي";
+  return true;
+}
+function myItems(){ return allItems().filter(x=>applies(x.id)); }
 function domById(id){ return SUP.find(d=>d.id===id); }
 function domName(did){ const d=domById(did); return d?d.name:""; }
 function schoolLv(){ return level(S.evalVals.overall); }
@@ -646,12 +666,13 @@ function viewIndicators(){
   let h=`<div class="card"><h2>6- تحليل واقع مجالات الممارسات الإشرافية</h2>
     <p class="hint">أدخل نسبة كل مؤشر من آخر تقرير للتقويم المدرسي. المؤشر المشترك بين مجالين يُدخل مرة واحدة ويظهر في المجالين. اترك المؤشر غير المقوَّم فارغًا.</p>
     <div class="legend"><span class="lv ex">التميز</span><span class="lv pr">التقدم</span><span style="font-size:12.5px;margin-inline-end:8px">= نقطة قوة</span><span class="lv st">الانطلاق</span><span class="lv pp">التهيئة</span><span style="font-size:12.5px">= نقطة ضعف</span></div>
-    <div data-live="indSum"></div></div>`;
+    <div data-live="indSum"></div>
+    ${S.school.stage?`<p class="hint" style="margin:8px 0 0">تظهر المؤشرات المنطبقة على المرحلة <b>${esc(S.school.stage)}</b> فقط (${S.school.stage==="ثانوي"?"مؤشرات نافس للابتدائي والمتوسط مخفية":"مؤشرا التحصيلي والقدرات للمرحلة الثانوية مخفيان"}). لتغيير المرحلة: خطوة «البيانات الأساسية».</p>`:`<p class="hint" style="margin:8px 0 0">حدّد مرحلة المدرسة في «البيانات الأساسية» لإخفاء المؤشرات غير المنطبقة عليها.</p>`}</div>`;
   SUP.forEach(d=>{
     h+=`<div class="card"><h2>${d.title}</h2><p class="hint">الإطار الموجه: ${d.frame.map(esc).join("، ")}</p>`;
     d.groups.forEach(g=>{
       h+=`<div class="grp">${esc(g.area)} — ${esc(g.std)}</div>`;
-      g.items.forEach(it=>{ const id=it[2]||it[0];
+      g.items.forEach(it=>{ const id=it[2]||it[0]; if(!applies(id)) return;
         h+=`<div class="ind"><span class="code">${esc(it[0])}</span><span class="tx">${esc(it[1])}${it[2]?' <span class="tag">المرحلة الثانوية</span>':""}</span>
           <input data-k="ind.${id}" value="${esc(S.ind[id]||"")}" placeholder="%" inputmode="decimal">
           <span data-live="lv" data-p="ind.${id}"></span></div>`; });
@@ -661,7 +682,7 @@ function viewIndicators(){
   return h;
 }
 function indSummary(){
-  const it=allItems().filter(x=>pctOk(S.ind[x.id]));
+  const it=myItems().filter(x=>pctOk(S.ind[x.id]));
   if(!it.length) return `<p class="note" style="margin:0">لم تُدخل نسب المؤشرات بعد.</p>`;
   const st=it.filter(x=>num(S.ind[x.id])>=75).length;
   return `<div class="row"><span class="lv na" style="background:#5c7180">مؤشرات مُدخلة: ${it.length}</span><span class="lv ex">نقاط قوة: ${st}</span><span class="lv st">نقاط ضعف: ${it.length-st}</span></div>`;
@@ -684,7 +705,7 @@ function viewSwot(){
     ${listBox("o","الفرص (عوامل خارجية — إيجابي)","o",SUG_O)}${listBox("t","التهديدات (عوامل خارجية — سلبي)","t",SUG_T)}</div></div>`;
 }
 function swotGen(){
-  const items=allItems().filter(x=>pctOk(S.ind[x.id]));
+  const items=myItems().filter(x=>pctOk(S.ind[x.id]));
   if(!items.length){ alert("أدخل نسب المؤشرات أولًا في خطوة «تحليل المؤشرات»."); return; }
   let added=0;
   items.forEach(x=>{
@@ -740,11 +761,11 @@ function justText(code,text,p,opp){
   return `سجل المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى ${LV_NAME[l]})، مما يشير إلى فجوة أداء تبلغ ${fmt(100-p)}%، ويتطلب ذلك إجراءات تحسين تنقله إلى مستوى التقدم.`;
 }
 function prioGen(){
-  if(!allItems().some(x=>pctOk(S.ind[x.id]))){ alert("أدخل نسب المؤشرات أولًا في خطوة «تحليل المؤشرات»."); return; }
+  if(!myItems().some(x=>pctOk(S.ind[x.id]))){ alert("أدخل نسب المؤشرات أولًا في خطوة «تحليل المؤشرات»."); return; }
   let added=0;
   PRIO_ORDER.forEach(did=>{
     const d=domById(did), cand=[];
-    d.groups.forEach(g=>g.items.forEach(it=>{ const id=it[2]||it[0], p=num(S.ind[id]); if(p!==null&&p>=0&&p<=100) cand.push({id,code:it[0],text:it[1],p}); }));
+    d.groups.forEach(g=>g.items.forEach(it=>{ const id=it[2]||it[0], p=num(S.ind[id]); if(!applies(id)) return; if(p!==null&&p>=0&&p<=100) cand.push({id,code:it[0],text:it[1],p}); }));
     let picks=cand.filter(c=>c.p<75).sort((a,b)=>a.p-b.p).map(c=>({...c,opp:false}));
     if(!picks.length){ const low=cand.filter(c=>c.p<100).sort((a,b)=>a.p-b.p)[0]; if(low) picks=[{...low,opp:true}]; }
     picks.forEach(c=>{
@@ -770,7 +791,11 @@ function viewPlan(){
       <select id="smpLevel" style="width:auto"><option value="st"${sk==="st"?" selected":""}>الانطلاق</option><option value="pr"${sk==="pr"?" selected":""}>التقدم</option><option value="ex"${sk==="ex"?" selected":""}>التميز</option></select>
       <button class="btn light" data-act="planSample">إدراج</button>
       <button class="btn light" data-act="planAdd">+ صف فارغ</button>
-      ${S.plan.rows.length?`<button class="btn danger" data-act="planClear" style="padding:9px 12px">حذف كل الصفوف</button>`:""}</div></div>`;
+      ${S.plan.rows.length?`<button class="btn danger" data-act="planClear" style="padding:9px 12px">حذف كل الصفوف</button>`:""}</div>
+    <h3>مدة التنفيذ</h3>
+    <p class="hint">حدّد عدد أسابيع تنفيذ الخطة لتُكتب «مدة الإنجاز» لكل إجراء بأسابيع محددة، وتُستخدم نفس الجدولة في استمارة (2).</p>
+    ${execCfgCard()}
+    ${S.plan.rows.length&&weeksN()?`<div class="row" style="margin-top:10px"><button class="btn light" data-act="durAll">↻ إعادة حساب «مدة الإنجاز» لكل الصفوف حسب ${weeksN()} ${weeksN()>10?"أسبوعًا":"أسابيع"}</button></div>`:""}</div>`;
   S.plan.rows.forEach((r,i)=>{
     h+=`<div class="card"><div class="row between"><h3 style="margin:0">إجراء ${i+1}${r.src==="sample"?' <span class="tag opp">من النموذج الاسترشادي</span>':r.src==="lib"?' <span class="tag">مقترح</span>':""}</h3><div class="row">
       ${i>0?`<button class="btn light sm" data-act="planUp" data-i="${i}">▲</button>`:""}${i<S.plan.rows.length-1?`<button class="btn light sm" data-act="planDown" data-i="${i}">▼</button>`:""}
@@ -790,12 +815,30 @@ function viewPlan(){
     ${ta("plan.recs","",110)}</div>`;
   return h;
 }
+/* تكييف الإجراءات حسب مستوى المؤشر:
+   - التهيئة (أقل من 50%): يبدأ بتشخيص الأسباب الجذرية وتثبيت خط الأساس إن لم يبدأ الإجراء بتشخيص.
+   - فرصة تحسين (مؤشر قوي): يبدأ بتحليل شواهد المؤشر وما ينقصه للتميز، وينتهي بتوثيق الممارسة ونقلها.
+   - وينتهي كل إجراء بقياس الأثر ومقارنته بخط الأساس وتوثيق الشواهد إن لم يتضمن قياسًا ختاميًا. */
+const RX_DIAG=/حصر|تشخيص|تشخيصي|خط أساس|زيارات خط|استبانة|تحليل|قياس|رصد|مراجعة/;
+function tailorSteps(act,pv,opp){
+  let st=splitSteps(act);
+  if(opp){
+    st.unshift("تحليل شواهد المؤشر الحالية وتحديد ما ينقصه للوصول إلى مستوى التميز");
+    st.push("توثيق الممارسة المتميزة في المؤشر ونشرها داخل المدرسة وتبادلها مع المدارس الأخرى");
+  } else if(pv!==null && pv<50 && !RX_DIAG.test(st[0]||"")){
+    st.unshift("تشخيص الأسباب الجذرية لانخفاض المؤشر مع لجنة التميز وتثبيت خط الأساس");
+  }
+  if(!RX_END.test(st[st.length-1]||"")) st.push("قياس أثر الإجراءات ومقارنته بخط الأساس وتوثيق الشواهد");
+  else st[st.length-1]=st[st.length-1].replace(/[.\s]+$/,"")+(/شواهد/.test(st[st.length-1])?"":" وتوثيق الشواهد");
+  return st.join("؛ ")+".";
+}
 function libRow(p){
   const L=libFor(p.ind,p.dom), pv=num(S.ind[p.ind]), Sx=supportText();
   const lv=level(pv);
   const tgtLv = p.opp ? "90% فأكثر (مستوى التميز)" : "75% فأكثر (مستوى التقدم)";
   const need = `${p.opp?"فرصة: الارتقاء بـ":""}${p.opp?L[0]:L[1]}${pv!==null?`، إذ سجل المؤشر (${codeOf(p.ind)}) نسبة ${fmt(pv)}% (${LV_NAME[lv]})`:""}. المستهدف: ${L[2]}، ورفع نسبة المؤشر إلى ${tgtLv} في التقويم القادم.`;
-  return {id:uid(), fromPrio:p.id, src:"lib", dom:domName(p.dom), el:L[0], need, act:L[3]+".", meth:L[4]+".", dur:L[5]+".", resp:L[6].replace("{S}",Sx)};
+  const act=tailorSteps(L[3],pv,p.opp), N=weeksN();
+  return {id:uid(), fromPrio:p.id, src:"lib", dom:domName(p.dom), el:L[0], need, act, meth:L[4]+".", dur:N?durText(act,N):L[5]+".", resp:L[6].replace("{S}",Sx)};
 }
 function codeOf(id){ const x=allItems().find(i=>i.id===id); return x?x.code:id; }
 function sampleRows(key,domFilter){
@@ -826,16 +869,111 @@ function planGen(){
 }
 
 /* ===================== 8) استمارة (2) ===================== */
+/* ===== جدولة الإجراءات على أسابيع التنفيذ =====
+   تُقسم «إجراءات التحسين» (المفصولة بـ ؛) على عدد أسابيع التنفيذ: الإجراء الأول للتشخيص والحصر في البداية،
+   وإجراء القياس/المراجعة الأخير في النهاية، والبقية بالتتابع بينهما، وإجراءات المتابعة تستمر حتى نهاية التنفيذ. */
+function weeksN(){ const n=parseInt(num(S.execCfg.weeks)); return n>=1&&n<=WEEKS.length?n:0; }
+function splitSteps(act){ return String(act||"").replace(/[.\s]+$/,"").split("؛").map(x=>x.trim()).filter(Boolean); }
+const RX_END=/قياس|إعادة|مقارنة|مراجعة الخطط وتعديلها|تقويم ختامي|عرض ختامي/;
+const RX_FOLLOW=/^(متابعة|تتابع|رصد)|متابعة .*(شهري|أسبوعي|دوري|كل)/;
+function stepPlan(steps,N){
+  const n=steps.length, out=[]; if(!n||!N) return out;
+  if(n===1) return [{a:1,b:N}];
+  const d=Math.max(1,Math.round(N*0.12));
+  const endM=RX_END.test(steps[n-1]) && N>=3;
+  out[0]={a:1,b:Math.min(N,d)};
+  if(endM) out[n-1]={a:Math.max(Math.min(N,d+1),N-d+1),b:N};
+  const mids=[]; for(let i=1;i<(endM?n-1:n);i++) mids.push(i);
+  const s0=Math.min(N,d+1), e0=Math.max(s0,endM?Math.min(N,out[n-1].a-1)||s0:N), L=e0-s0+1;
+  mids.forEach((i,k)=>{
+    let a=s0+Math.floor(k*L/mids.length), b=s0+Math.floor((k+1)*L/mids.length)-1;
+    if(b<a) b=a;
+    if(RX_FOLLOW.test(steps[i])) b=e0;
+    out[i]={a:Math.min(a,N),b:Math.min(Math.max(a,b),N)};
+  });
+  return out;
+}
+function wkTxt(a,b){ return a===b?`الأسبوع ${a}`:`الأسابيع ${a}–${b}`; }
+function durText(act,N){
+  const st=splitSteps(act), pl=stepPlan(st,N); if(!pl.length) return "";
+  return `خلال ${N} ${N>10||N<3?"أسبوعًا":"أسابيع"} من بدء التنفيذ، بترتيب الإجراءات: `+pl.map((x,i)=>`(${i+1}) ${wkTxt(x.a,x.b)}`).join("، ")+".";
+}
+/* الإجراءات الواقعة في أسبوع معين (k من 1) لصف من استمارة (1) */
+function weekSteps(r,N,k){
+  const st=splitSteps(r.act), pl=stepPlan(st,N), out=[];
+  pl.forEach((x,i)=>{
+    if(k<x.a||k>x.b) return;
+    const cont=k>x.a;
+    if(cont && RX_FOLLOW.test(st[i]) && (k-x.a)%2) return; /* المتابعة تُدوَّن كل أسبوعين */
+    out.push(cont?`استكمال: ${st[i]}`:st[i]);
+  });
+  return out;
+}
+function hijri(dt){
+  try{
+    const p=new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(dt);
+    const g=t=>(p.find(x=>x.type===t)||{}).value||"";
+    return g("year")&&g("month")&&g("day")?`${g("year")}/${g("month")}/${g("day")}`:"";
+  }catch(e){ return ""; }
+}
+function weekDates(k){
+  const m=String(S.execCfg.start||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m) return null;
+  const a=new Date(+m[1],+m[2]-1,+m[3],12); a.setDate(a.getDate()+7*(k-1));
+  const b=new Date(a); b.setDate(b.getDate()+4);
+  return {from:hijri(a),to:hijri(b)};
+}
+function sortExec(){ S.exec.sort((x,y)=>{ const a=WEEKS.indexOf(x.week), b=WEEKS.indexOf(y.week); return (a<0?99:a)-(b<0?99:b); }); }
+function fillWeekRows(w,N){
+  const k=WEEKS.indexOf(w.week)+1; if(k<1) return 0;
+  w.rows=(w.rows||[]).filter(r=>r.dom||r.el||r.done);
+  let n=0;
+  S.plan.rows.forEach(r=>{
+    weekSteps(r,N,k).forEach(st=>{
+      if(w.rows.some(x=>x.el===r.el && x.done===st)) return;
+      w.rows.push({dom:r.dom, el:r.el, done:st, time:"خلال الأسبوع", com:committeeOf(r.resp), sup:""}); n++;
+    });
+  });
+  return n;
+}
+function execGen(){
+  const N=weeksN();
+  if(!N){ alert("اختر عدد أسابيع التنفيذ أولًا."); return; }
+  if(!S.plan.rows.length){ alert("لا توجد صفوف في استمارة (1). أنشئ الخطة أولًا."); return; }
+  let nw=0, nr=0;
+  for(let k=1;k<=N;k++){
+    let w=S.exec.find(x=>x.week===WEEKS[k-1]);
+    if(!w){ w={id:uid(),week:WEEKS[k-1],from:"",to:"",rows:[],recs:""}; S.exec.push(w); nw++; }
+    const d=weekDates(k); if(d&&d.from){ w.from=d.from; w.to=d.to; }
+    nr+=fillWeekRows(w,N);
+  }
+  sortExec(); S.execSel=0;
+  save(); render(); toast(`تم: ${nw} أسبوع جديد، ${nr} إجراء مقترح — راجع كل أسبوع واحذف ما لم يُنفذ`);
+}
+function execCfgCard(){
+  const N=weeksN();
+  return `<div class="g g3" style="margin-top:10px">
+    ${field("عدد أسابيع تنفيذ الخطة",sel("execCfg.weeks",WEEKS.map((w,i)=>String(i+1))))}
+    ${field("تاريخ بداية الأسبوع الأول (الأحد)",`<input type="date" data-k="execCfg.start" value="${esc(S.execCfg.start||"")}">`)}
+    <div><label class="lb">&nbsp;</label><div class="hint" style="margin:0">${S.execCfg.start&&weekDates(1)?`الأسبوع الأول: ${esc(weekDates(1).from)} – ${esc(weekDates(1).to)} هـ`:"تُحسب تواريخ كل أسبوع (الأحد–الخميس) بالتقويم الهجري تلقائيًا."}</div></div>
+  </div>${N?"":`<p class="note" style="margin:8px 0 0">اختر عدد الأسابيع ليُوزَّع كل إجراء على أسابيعه.</p>`}`;
+}
 function viewExec(){
   const els=[...new Set(S.plan.rows.map(r=>r.el).filter(Boolean))];
+  if(S.execSel>=S.exec.length) S.execSel=Math.max(0,S.exec.length-1);
   let h=`<div class="card"><h2>استمارة رقم (2) تنفيذ خطة التحسين في مجالات الممارسات الإشرافية</h2>
-    <p class="hint">استمارة لكل أسبوع دراسي توثّق الإجراءات المنفذة فيه. «تعبئة مقترحة من الخطة» تضيف لكل إجراء في استمارة (1) خطوة التنفيذ المناسبة لترتيب الأسبوع، مع اللجنة المسؤولة.</p>
+    <p class="hint">الاستمارة الرسمية تُعبأ لكل أسبوع على حدة. «توليد أسابيع التنفيذ» يُنشئ جميع الأسابيع دفعة واحدة بتواريخها، ويوزع إجراءات استمارة (1) على أسابيعها حسب ترتيبها ومدة الإنجاز، مع اللجنة المسؤولة. بعد ذلك تنقّل بين الأسابيع وعدّل المنفّذ فعلًا.</p>
+    ${execCfgCard()}
+    <div class="row" style="margin-top:12px"><button class="btn gold" data-act="execGen">⚡ توليد أسابيع التنفيذ كاملة</button><button class="btn light" data-act="weekAdd">+ أسبوع واحد</button>
+    ${S.exec.length?`<button class="btn light" data-act="printAllWeeks">🖨️ طباعة كل الأسابيع</button>`:""}</div>
     <datalist id="dlEls">${els.map(e=>`<option value="${esc(e)}">`).join("")}</datalist>
-    <datalist id="dlCom">${COMMITTEES.map(e=>`<option value="${esc(e)}">`).join("")}</datalist>
-    <button class="btn gold" data-act="weekAdd">+ أسبوع جديد</button></div>`;
-  S.exec.forEach((w,wi)=>{
-    h+=`<div class="card"><div class="row between"><h2 style="margin:0">الأسبوع ${esc(w.week||"—")}</h2>
-      <div class="row"><button class="btn light sm" data-act="weekFill" data-i="${wi}">تعبئة مقترحة من الخطة</button><button class="btn light sm" data-act="printWeek" data-i="${wi}">🖨️ طباعة هذا الأسبوع</button><button class="btn danger" data-act="weekDel" data-i="${wi}">حذف الأسبوع</button></div></div>
+    <datalist id="dlCom">${COMMITTEES.map(e=>`<option value="${esc(e)}">`).join("")}</datalist></div>`;
+  if(!S.exec.length) return h+`<div class="card"><p class="hint" style="margin:0">لا توجد أسابيع بعد.</p></div>`;
+  h+=`<div class="card" style="padding:10px 12px"><div class="wkbar">${S.exec.map((w,i)=>{ const n=(w.rows||[]).filter(r=>r.done).length;
+    return `<button class="wk${i===S.execSel?" on":""}" data-act="weekSel" data-i="${i}">${esc(w.week||"—")}<small>${n} إجراء</small></button>`; }).join("")}</div></div>`;
+  const wi=S.execSel, w=S.exec[wi];
+  h+=`<div class="card"><div class="row between"><h2 style="margin:0">الأسبوع ${esc(w.week||"—")}${w.from?` <small style="font-weight:400;font-size:13px">(${esc(w.from)} – ${esc(w.to)})</small>`:""}</h2>
+      <div class="row">${wi>0?`<button class="btn light sm" data-act="weekSel" data-i="${wi-1}">→ السابق</button>`:""}${wi<S.exec.length-1?`<button class="btn light sm" data-act="weekSel" data-i="${wi+1}">التالي ←</button>`:""}
+      <button class="btn light sm" data-act="weekFill" data-i="${wi}">تعبئة مقترحة من الخطة</button><button class="btn light sm" data-act="printWeek" data-i="${wi}">🖨️ طباعة هذا الأسبوع</button><button class="btn danger" data-act="weekDel" data-i="${wi}">حذف الأسبوع</button></div></div>
       <div class="g g3" style="margin-top:10px">${field("الأسبوع الدراسي",sel(`exec.${wi}.week`,WEEKS))}${field("من (هـ)",inp(`exec.${wi}.from`,"مثال: 1448/04/16"))}${field("إلى (هـ)",inp(`exec.${wi}.to`,"مثال: 1448/04/22"))}</div>
       <div class="scroll" style="margin-top:12px"><table class="tbl"><thead><tr><th style="min-width:130px">المجال</th><th style="min-width:170px">العنصر / المكون / العملية المراد تحسينها</th><th style="min-width:220px">الإجراءات المنفذة</th><th style="min-width:110px">زمن التنفيذ</th><th style="min-width:150px">لجان المدرسة</th><th style="min-width:130px">المشرف التربوي</th><th></th></tr></thead><tbody>
       ${(w.rows||[]).map((r,ri)=>`<tr><td>${sel(`exec.${wi}.rows.${ri}.dom`,DOMAIN_NAMES)}</td><td>${inp(`exec.${wi}.rows.${ri}.el`,"",'list="dlEls"')}</td>
@@ -845,7 +983,6 @@ function viewExec(){
       </tbody></table></div>
       <button class="btn light sm" style="margin-top:8px" data-act="exRowAdd" data-i="${wi}">+ إجراء منفذ</button>
       <div style="margin-top:12px">${field("التوصيات والمقترحات",ta(`exec.${wi}.recs`))}</div></div>`;
-  });
   return h;
 }
 function committeeOf(resp){
@@ -854,16 +991,11 @@ function committeeOf(resp){
 }
 function weekFill(wi){
   if(!S.plan.rows.length){ alert("لا توجد صفوف في استمارة (1). أنشئ الخطة أولًا."); return; }
-  const w=S.exec[wi], k=Math.max(0,WEEKS.indexOf(w.week));
-  w.rows=(w.rows||[]).filter(r=>r.dom||r.el||r.done);
-  S.plan.rows.forEach(r=>{
-    const steps=(r.act||"").replace(/\.$/,"").split("؛").map(x=>x.trim()).filter(Boolean);
-    if(!steps.length) return;
-    const st=steps[Math.min(k,steps.length-1)];
-    if(w.rows.some(x=>x.el===r.el && x.done===st)) return;
-    w.rows.push({dom:r.dom, el:r.el, done:st, time:"خلال الأسبوع", com:committeeOf(r.resp), sup:""});
-  });
-  save(); render(); toast("أُضيفت إجراءات مقترحة — احذف ما لم يُنفذ وعدّل الصياغة");
+  const w=S.exec[wi], k=WEEKS.indexOf(w.week)+1;
+  if(k<1){ alert("اختر الأسبوع الدراسي أولًا."); return; }
+  const N=Math.max(weeksN()||WEEKS.length,k);
+  const n=fillWeekRows(w,N);
+  save(); render(); toast(n?`أُضيف ${n} إجراء مقترح — احذف ما لم يُنفذ وعدّل الصياغة`:"لا إجراءات مجدولة جديدة لهذا الأسبوع");
 }
 
 /* ===================== 9) المراجعة والطباعة ===================== */
@@ -1095,6 +1227,29 @@ let IMP=null;
 const REPORT_MAP = {"1-4-1-1":"1-4-1-4","1-4-1-2":"1-4-1-5","1-4-1-3":"1-4-1-6","1-4-1-4":null,"1-4-1-5":null,"1-4-1-6":null};
 function mapReport(ind){ const out={}; for(const k in ind){ const t=Object.prototype.hasOwnProperty.call(REPORT_MAP,k)?REPORT_MAP[k]:k; if(t) out[t]=ind[k]; } return out; }
 function pv(v){ return String(Math.round(v*10000)/10000); }
+/* المرحلة من اسم المدرسة في عنوان التقرير (ابتدائية/متوسطة/ثانوية)، وإلا تُختار يدويًا */
+function stageFromName(n){ n=String(n||"").trim(); return /^ثانوي/.test(n)?"ثانوي":/^متوسط/.test(n)?"متوسط":/^ابتدائي/.test(n)?"ابتدائي":""; }
+function impStage(){ return (IMP&&IMP.stage)||(IMP&&IMP.res&&IMP.res.stage)||S.school.stage||""; }
+/* في تقارير المرحلة الثانوية الرمزان 3-1-1-1 و3-1-1-2 هما التحصيلي والقدرات (كما في النموذج الإشرافي)، لا مؤشرات نافس */
+function stageMap(ind,st){
+  const o=Object.assign({},ind);
+  if(st==="ثانوي"){
+    if(o["3-1-1-1"]!==undefined) o["SEC-T"]=o["3-1-1-1"];
+    if(o["3-1-1-2"]!==undefined) o["SEC-Q"]=o["3-1-1-2"];
+    NAFS_IDS.forEach(k=>delete o[k]);
+  } else { delete o["SEC-T"]; delete o["SEC-Q"]; }
+  return o;
+}
+/* رموز التقرير التي لا تقابل مؤشرًا منطبقًا في جداول النموذج الإشرافي (تُتجاهل في الخطة) */
+function unusedCodes(r,st){
+  const ids=allItems().filter(x=>applies(x.id,st)).map(x=>x.id);
+  return (r.raw||[]).filter(c=>{
+    let t=Object.prototype.hasOwnProperty.call(REPORT_MAP,c)?REPORT_MAP[c]:c;
+    if(!t) return true;
+    if(st==="ثانوي"){ if(t==="3-1-1-1") t="SEC-T"; else if(t==="3-1-1-2") t="SEC-Q"; }
+    return ids.indexOf(t)<0;
+  }).sort();
+}
 function loadScript(src){
   return new Promise((ok,fail)=>{
     if(document.querySelector(`script[data-src="${src}"]`)) return ok();
@@ -1109,23 +1264,25 @@ function renderImport(){
   const box=document.getElementById("impStatus"); if(!box||!IMP) return;
   if(IMP.busy){ box.innerHTML=`<div class="note">⏳ ${esc(IMP.msg)}</div>`; return; }
   if(IMP.err){ box.innerHTML=`<div class="warnbar">⚠️ ${esc(IMP.err)}</div>`; return; }
-  const r=IMP.res, ours=allItems().filter(x=>x.id.indexOf("SEC-")!==0);
-  const found=ours.filter(x=>r.ind[x.id]!==undefined), missing=ours.filter(x=>r.ind[x.id]===undefined);
+  const r=IMP.res, st=impStage(), ind=stageMap(r.ind,st), ours=allItems().filter(x=>applies(x.id,st));
+  const found=ours.filter(x=>ind[x.id]!==undefined), missing=ours.filter(x=>ind[x.id]===undefined), extra=unusedCodes(r,st);
   const evRows=EVAL_ROWS.map(e=>`<tr><td>${e[1]}</td><td class="num">${r.eval[e[0]]!==undefined?`<b>${esc(r.eval[e[0]])}%</b> ${lvBadge(r.eval[e[0]])}`:'<span class="no">لم يُقرأ — أدخله يدويًا</span>'}</td></tr>`).join("");
   box.innerHTML=`<div class="sugg"><b>تمت قراءة ${r.pages} صفحة.</b> راجع القيم المستخرجة مقابل التقرير ثم اضغط «اعتماد القيم».</div>
     <div class="g g2">
       <div><table class="tbl"><thead><tr><th colspan="2">بيانات التقرير</th></tr></thead><tbody>
         <tr><td>اسم المدرسة</td><td>${esc(r.name||"—")}</td></tr>
         <tr><td>الرقم الوزاري</td><td>${esc(r.mno||"—")}</td></tr>
-        <tr><td>نوع التقرير</td><td>${esc(r.type||"—")}</td></tr>${evRows}</tbody></table></div>
+        <tr><td>نوع التقرير</td><td>${esc(r.type||"—")}</td></tr>
+        <tr><td>مرحلة المدرسة</td><td><select id="impStage" style="width:auto">${["","ابتدائي","متوسط","ثانوي"].map(o=>`<option value="${o}"${o===st?" selected":""}>${o||"— اختر —"}</option>`).join("")}</select>${st?"":'<br><span class="no">اختر المرحلة لمطابقة مؤشرات نواتج التعلم</span>'}</td></tr>${evRows}</tbody></table></div>
       <div><table class="tbl"><thead><tr><th>مؤشرات النموذج الإشرافي</th></tr></thead><tbody>
         <tr><td><span class="ok">✔ مستخرجة: ${found.length} من ${ours.length}</span></td></tr>
         ${missing.length?`<tr><td><span class="no">غير موجودة في التقرير أو لم تُقرأ (أدخلها يدويًا إن وُجدت):</span><br>${missing.map(x=>esc(x.code)).join("، ")}</td></tr>`:""}
+        ${extra.length?`<tr><td><span class="hint" style="margin:0">مؤشرات في التقرير خارج جداول النموذج الإشرافي${st?` أو لا تنطبق على المرحلة ${esc(st)}`:""} — لا تدخل في الخطة: <span style="direction:ltr;unicode-bidi:isolate">${extra.map(esc).join("، ")}</span></span></td></tr>`:""}
         </tbody></table>
         <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">عرض نسب المؤشرات المستخرجة</summary>
-        <div class="scroll"><table class="tbl">${found.map(x=>`<tr><td class="num" style="direction:ltr">${esc(x.code)}</td><td>${esc(x.text)}</td><td class="num"><b>${esc(r.ind[x.id])}%</b></td></tr>`).join("")}</table></div></details></div>
+        <div class="scroll"><table class="tbl">${found.map(x=>`<tr><td class="num" style="direction:ltr">${esc(x.code)}</td><td>${esc(x.text)}</td><td class="num"><b>${esc(ind[x.id])}%</b></td></tr>`).join("")}</table></div></details></div>
     </div>
-    <label class="row" style="margin-top:10px;font-weight:700"><input type="checkbox" id="impBasic" checked style="width:auto"> تعبئة اسم المدرسة والرقم الوزاري إن كانا فارغين</label>
+    <label class="row" style="margin-top:10px;font-weight:700"><input type="checkbox" id="impBasic" checked style="width:auto"> تعبئة اسم المدرسة والرقم الوزاري والمرحلة إن كانت فارغة</label>
     <div class="row" style="margin-top:10px"><button class="btn primary" data-act="impApply">✔ اعتماد القيم المستخرجة</button><button class="btn light" data-act="impCancel">إلغاء</button></div>`;
 }
 function wordsOf(data){
@@ -1229,7 +1386,9 @@ async function importReport(file){
       }
     }
     if(worker) await worker.terminate();
+    res.raw=Object.keys(res.ind);
     res.ind=mapReport(res.ind);
+    res.stage=stageFromName(res.name);
     if(!Object.keys(res.ind).length && !Object.keys(res.eval).length) throw new Error("لم أتمكن من قراءة نسب من هذا الملف. تأكد أنه تقرير التقويم المدرسي المنزّل من المنصة، أو أدخل النسب يدويًا.");
     IMP={res};
   }catch(err){ IMP={err:String((err&&err.message)||err)}; }
@@ -1240,9 +1399,10 @@ function applyImport(){
   const r=IMP.res; let n=0;
   for(const k in r.eval){ S.evalVals[k]=r.eval[k]; n++; }
   if(r.type) S.evalType=r.type;
-  allItems().forEach(x=>{ if(x.id.indexOf("SEC-")===0) return; if(r.ind[x.id]!==undefined){ S.ind[x.id]=r.ind[x.id]; n++; } });
+  const st=impStage(), ind=stageMap(r.ind,st);
+  allItems().forEach(x=>{ if(!applies(x.id,st)) return; if(ind[x.id]!==undefined){ S.ind[x.id]=ind[x.id]; n++; } });
   const cbx=document.getElementById("impBasic");
-  if(cbx&&cbx.checked){ if(r.name&&!S.school.name) S.school.name=r.name; if(r.mno&&!S.school.ministryNo) S.school.ministryNo=r.mno; }
+  if(cbx&&cbx.checked){ if(r.name&&!S.school.name) S.school.name=r.name; if(r.mno&&!S.school.ministryNo) S.school.ministryNo=r.mno; if(st&&!S.school.stage) S.school.stage=st; }
   IMP=null; save(); render(); toast(`تم اعتماد ${n} قيمة من التقرير ✓ راجع خطوة «تحليل المؤشرات»`);
 }
 
@@ -1359,10 +1519,11 @@ function onField(e){
   if(k.indexOf("ind.")===0||k.indexOf("evalVals.")===0){ const v=t.value; t.style.borderColor=(v.trim()!=="" && !pctOk(v))?"#c9302c":""; }
   document.querySelectorAll("[data-live]").forEach(updateLive);
   save();
-  if(e.type==="change" && (k==="school.stage"||k==="school.year"||/^exec\.\d+\.week$/.test(k))) render();
+  if(e.type==="change" && (k==="school.stage"||k==="school.year"||k==="execCfg.weeks"||k==="execCfg.start"||/^exec\.\d+\.week$/.test(k))){ if(/^exec\.\d+\.week$/.test(k)){ const id=(S.exec[S.execSel]||{}).id; sortExec(); const j=S.exec.findIndex(w=>w.id===id); if(j>-1) S.execSel=j; } render(); }
 }
 view.addEventListener("input",onField);
 view.addEventListener("change",onField);
+view.addEventListener("change",e=>{ if(e.target&&e.target.id==="impStage"&&IMP&&IMP.res){ IMP.stage=e.target.value; renderImport(); } });
 view.addEventListener("change",e=>{ if(e.target&&e.target.id==="repFile"){ const f=e.target.files[0]; e.target.value=""; importReport(f); } });
 view.addEventListener("change",e=>{ if(e.target&&e.target.id==="nafsFile"){ const f=e.target.files[0]; e.target.value=""; importNafs(f); } });
 document.getElementById("steps").addEventListener("click",e=>{ const b=e.target.closest("[data-step]"); if(b) go(+b.getAttribute("data-step")); });
@@ -1386,12 +1547,17 @@ document.addEventListener("click",e=>{
     case "planSample": { const lv=document.getElementById("smpLevel").value; const rs=sampleRows(lv); rs.forEach(r=>S.plan.rows.push(r)); sortPlan(); if(!S.plan.recs.trim()) S.plan.recs=SAMPLES[lv].recs; toast(`أُدرج ${rs.length} صفًا من النموذج الاسترشادي — عدّلها لتناسب مدرستك`); break; }
     case "planAdd": S.plan.rows.push({id:uid(),src:"",dom:"",el:"",need:"",act:"",meth:"",dur:"",resp:""}); break;
     case "planDel": if(!confirm("حذف هذا الإجراء؟")) return; S.plan.rows.splice(i,1); break;
+    case "durAll": { const N=weeksN(); if(!N) return; if(!confirm("ستُستبدل «مدة الإنجاز» في جميع الصفوف بجدولة الإجراءات على "+N+" أسبوعًا. متابعة؟")) return; S.plan.rows.forEach(r=>{ const t=durText(r.act,N); if(t) r.dur=t; }); toast("تم تحديث مدة الإنجاز"); break; }
     case "planClear": if(!confirm("حذف جميع صفوف استمارة (1)؟")) return; S.plan.rows=[]; break;
     case "planUp": { const r=S.plan.rows; [r[i-1],r[i]]=[r[i],r[i-1]]; break; }
     case "planDown": { const r=S.plan.rows; [r[i+1],r[i]]=[r[i],r[i+1]]; break; }
     case "recsSug": { const t=SAMPLES[sampleKey()].recs; if(S.plan.recs.trim() && !confirm("استبدال التوصيات الحالية بالمقترح؟")) return; S.plan.recs=t; break; }
-    case "weekAdd": { const nx=WEEKS[S.exec.length]||""; S.exec.push({id:uid(),week:nx,from:"",to:"",rows:[],recs:""}); break; }
-    case "weekDel": if(!confirm("حذف استمارة هذا الأسبوع بالكامل؟")) return; S.exec.splice(i,1); break;
+    case "weekAdd": { const nx=WEEKS.find(x=>!S.exec.some(w=>w.week===x))||""; const k=WEEKS.indexOf(nx)+1, d=k?weekDates(k):null;
+      S.exec.push({id:uid(),week:nx,from:d?d.from:"",to:d?d.to:"",rows:[],recs:""}); sortExec(); S.execSel=Math.max(0,S.exec.findIndex(w=>w.week===nx)); break; }
+    case "weekDel": if(!confirm("حذف استمارة هذا الأسبوع بالكامل؟")) return; S.exec.splice(i,1); if(S.execSel>=S.exec.length) S.execSel=Math.max(0,S.exec.length-1); break;
+    case "weekSel": S.execSel=i; break;
+    case "execGen": if(S.exec.some(w=>(w.rows||[]).length) && !confirm("ستُضاف الأسابيع الناقصة، وتُحدّث التواريخ إن أُدخل تاريخ البداية، وتُضاف الإجراءات المجدولة غير الموجودة دون حذف ما أدخلته. متابعة؟")) return; execGen(); return;
+    case "printAllWeeks": doPrint(S.exec.map(w=>printWeek(w))); return;
     case "weekFill": weekFill(i); return;
     case "exRowAdd": S.exec[i].rows.push({dom:"",el:"",done:"",time:"",com:"",sup:""}); break;
     case "exRowDel": S.exec[i].rows.splice(+b.getAttribute("data-j"),1); break;
