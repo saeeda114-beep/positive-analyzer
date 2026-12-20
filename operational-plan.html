@@ -199,6 +199,22 @@ details.pcard>*:last-child{margin-bottom:16px;}
 #printArea table.card4 td{font-size:9.3pt;vertical-align:top;}
 #printArea table.card4 td.lbl{white-space:normal;}
 #printArea table.swot th{color:#fff;}
+@page land{size:A4 landscape;margin:9mm 10mm;}
+#printArea .pg.land{page:land;}
+#printArea table.it td,#printArea table.it th{font-size:8.3pt;}
+.mt{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;}
+.mt.ok{background:#e6f5ea;color:#1d7a3a;} .mt.na{background:#eef3f5;color:var(--muted);} .mt.warn{background:#fbf3df;color:#8a6410;} .mt.bad{background:#fbeaea;color:#a32a22;}
+.kpibox{background:#f6f9fa;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13.5px;}
+.accbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:10px;padding:9px 12px;margin-top:10px;font-size:13.5px;}
+.accbar .btn{margin-inline-start:auto;}
+.accbar.lv1{background:#fbf3df;} .accbar.lv2{background:#fdecdf;} .accbar.lv3{background:#fbeaea;color:#8f2a22;}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr);}}
+.kpis div{background:#f6f9fa;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;}
+.kpis b{display:block;font-size:22px;color:var(--navy-800);} .kpis span{font-size:12px;color:var(--muted);}
+.bar{position:relative;background:#eef3f5;border-radius:8px;height:20px;overflow:hidden;}
+.bar i{position:absolute;inset-block:0;inset-inline-start:0;background:linear-gradient(90deg,var(--teal-600),var(--teal-500));border-radius:8px;}
+.bar span{position:relative;font-size:11.5px;font-weight:800;padding-inline:8px;line-height:20px;color:var(--ink);}
 </style>
 </head>
 <body>
@@ -327,11 +343,14 @@ function blank(){
     base:[],
     strat:{so:"",wo:"",st:"",wt:""},
     progs:[],
+    fu:{}, ev:{}, acc:[], cfg:cfgDefault(), fuf:{},
     step:0};
 }
 function load(){
   let d=null; try{ d=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){ d=null; }
   const b=blank(); if(!d||typeof d!=="object") return b;
+  /* بيانات المرحلة الأولى: خطوة «المراجعة والطباعة» كانت رقم 5 وأصبحت 8 */
+  if(d.fu===undefined && d.step===4) d.step=7;
   for(const k in b){ if(d[k]===undefined||d[k]===null) d[k]=b[k]; }
   for(const k in b.school){ if(d.school[k]===undefined) d.school[k]=b.school[k]; }
   if(typeof d.an!=="object") d.an=b.an;
@@ -341,7 +360,11 @@ function load(){
   if(!d.strat||typeof d.strat!=="object") d.strat=b.strat;
   if(!Array.isArray(d.progs)) d.progs=[];
   d.progs.forEach(p=>{ const z=newProg(); for(const k in z){ if(p[k]===undefined||p[k]===null) p[k]=z[k]; } if(!Array.isArray(p.sw)) p.sw=[]; });
-  if(!(d.step>=0 && d.step<5)) d.step=0;
+  ["fu","ev"].forEach(k=>{ if(!d[k]||typeof d[k]!=="object"||Array.isArray(d[k])) d[k]={}; });
+  if(!Array.isArray(d.acc)) d.acc=[];
+  if(!d.cfg||typeof d.cfg!=="object") d.cfg=cfgDefault(); const cd=cfgDefault(); for(const k in cd){ if(d.cfg[k]===undefined||d.cfg[k]===null||String(d.cfg[k]).trim()==="") d.cfg[k]=cd[k]; }
+  if(!d.fuf||typeof d.fuf!=="object") d.fuf={};
+  if(!(d.step>=0 && d.step<8)) d.step=0;
   return d;
 }
 function uid(){ return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4); }
@@ -379,16 +402,19 @@ function stratOf(p){
   if(w) return "wo"; if(s||o) return "so"; if(t) return "st"; return "";
 }
 function swLabel(p){ return (p.sw||[]).map(swItem).filter(Boolean).map(r=>`${r.x.t.replace(/[.\s]+$/,"")} (${r.k.toUpperCase()})`).join(" + "); }
-function hasData(){ return !!(S.school.name || S.progs.length || ["s","w","o","t"].some(k=>S.an[k].length)); }
+function hasData(){ return !!(S.school.name || S.progs.length || ["s","w","o","t"].some(k=>S.an[k].length) || (S.acc&&S.acc.length)); }
 
 /* ===================== الخطوات ===================== */
-const STEPS=[{t:"البيانات الأساسية",r:viewBasic},{t:"تحليل الواقع",r:viewAnalysis},{t:"البرامج",r:viewProgs},{t:"الاستراتيجيات",r:viewStrat},{t:"المراجعة والطباعة",r:viewPrint}];
+const STEPS=[{t:"البيانات الأساسية",r:viewBasic},{t:"تحليل الواقع",r:viewAnalysis},{t:"البرامج",r:viewProgs},{t:"الاستراتيجيات",r:viewStrat},{t:"المتابعة",r:viewFollow},{t:"التقييم",r:viewEval},{t:"لوحة المؤشرات والمساءلة",r:viewDash},{t:"المراجعة والطباعة",r:viewPrint}];
 function stepDone(i){
   switch(i){
     case 0: return !!(S.school.name && S.school.stage);
     case 1: return ["s","w","o","t"].some(k=>S.an[k].length);
     case 2: return S.progs.length>0;
     case 3: return S.progs.some(p=>stratOf(p));
+    case 4: return S.progs.some(p=>S.fu[p.id]&&S.fu[p.id].st);
+    case 5: return S.progs.some(p=>S.ev[p.id]&&(S.ev[p.id].pr||S.ev[p.id].ex||S.ev[p.id].ad));
+    case 6: return S.acc.length>0;
     default: return false;
   }
 }
@@ -616,7 +642,235 @@ function viewStrat(){
   return h;
 }
 
-/* ===================== 5) المراجعة والطباعة ===================== */
+
+/* ===================== المرحلة 2: المتابعة والتقييم ولوحة المؤشرات وسجل المساءلة =====================
+   مطابق لمنطق ملف «متابعة وتقييم الخطة التشغيلية»: حالة المراقبة وأيام المخالفة ومستوى المساءلة،
+   والدرجة النهائية = حالة التنفيذ × وزنها + تحقق المؤشر × وزنه + متوسط المقيِّمين ÷ 5 × وزنه. */
+const ST_LIST = ["منفذ","منفذ جزئيًا","مؤجل","لم ينفذ","لم يحن موعده"];
+const SEM_LIST = ["الفصل الأول","الفصل الثاني","الفصلان"];
+const EVD_LIST = ["مكتملة","ناقصة","لا توجد"];
+const DEC_LIST = ["استمرار","استمرار مع تطوير","استبدال","إلغاء"];
+const NOTE_TYPES = ["تأخر في التنفيذ","تقرير متأخر","شواهد ناقصة","مؤشر غير متحقق","تنفيذ جزئي","أخرى"];
+const ACC_ACTIONS = ["تنبيه شفهي","تنبيه كتابي","إشعار كتابي وخطة تصحيحية","محضر مساءلة رسمي"];
+const ACC_STATUS = ["مفتوحة","مغلقة","مصعّدة"];
+function cfgDefault(){ return {w1:"30",w2:"40",w3:"30",rep:"7",l2:"8",l3:"22",r1:"الموجه الطلابي",r2a:"اللجنة الإدارية",r2b:"لجنة التميز",r3:"مدير المدرسة"}; }
+function C(k){ const v=num2((S.cfg||{})[k]); return v===null?num2(cfgDefault()[k]):v; }
+function num2(v){ if(v===undefined||v===null) return null; const t=String(v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[%٪\s]/g,"").replace("،","."); if(t==="") return null; const n=Number(t); return isNaN(n)?null:n; }
+function fuOf(p){ if(!S.fu[p.id]) S.fu[p.id]={sem:"",plan:"",act:"",st:"",tgt:"",ben:"",base:"",actual:"",evd:"",link:"",note:"",rep:""}; return S.fu[p.id]; }
+function evOf(p){ if(!S.ev[p.id]) S.ev[p.id]={pr:"",prn:"",ex:"",exn:"",ad:"",adn:"",dec:""}; return S.ev[p.id]; }
+function semGuess(p){ const t=(p.time||"")+" "+(p.dur||""); const a=/الفصل (الدراسي )?الأول/.test(t), b=/الفصل (الدراسي )?الثاني/.test(t); return a&&!b?"الفصل الأول":b&&!a?"الفصل الثاني":"الفصلان"; }
+function semOf(p){ return fuOf(p).sem||semGuess(p); }
+function dParse(s){ if(!s) return null; const d=new Date(s+"T12:00:00"); return isNaN(d)?null:d; }
+function today(){ const d=new Date(); d.setHours(12,0,0,0); return d; }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function fmtD(s){ const d=dParse(s); if(!d) return ""; try{ return d.toLocaleDateString("ar-SA-u-ca-islamic-umalqura",{day:"numeric",month:"numeric",year:"numeric"}); }catch(e){ return s; } }
+function pctTxt(v){ return v===null||v===undefined||v===""?"":(Math.round(v*1000)/10)+"%"; }
+function lvlName(n){ return gtx(n===1?"المستوى 1 — "+S.cfg.r1:n===3?"المستوى 3 — "+S.cfg.r3:n==="2a"?"المستوى 2 — "+S.cfg.r2a:"المستوى 2 — "+S.cfg.r2b); }
+/* تحليل برنامج واحد */
+function calc(p){
+  const f=fuOf(p), N=num2(p.tval), base=num2(f.base), act=num2(f.actual), tg=num2(f.tgt), bn=num2(f.ben);
+  const r={part:null, achieved:null, P:null, lvl:"", mon:"", days:0, acc:"", accN:0, action:""};
+  if(tg && bn!==null) r.part=bn/tg;
+  if(act!==null){
+    if(p.dir==="down"){ if(base!==null && base>0) r.achieved=(base-act)/base*100; }
+    else r.achieved=act;
+    if(r.achieved!==null && N) r.P=r.achieved/N;
+  }
+  if(r.P!==null) r.lvl=r.P>=1?"متحقق":r.P>=0.8?"قريب من التحقق":"غير متحقق";
+  const T=today(), pl=dParse(f.plan), ac=dParse(f.act), rp=dParse(f.rep), done=f.st==="منفذ"||f.st==="منفذ جزئيًا";
+  const due=ac?new Date(ac.getTime()+C("rep")*86400000):null;
+  if(pl && T>pl && !done && f.st!=="لم يحن موعده") r.mon="متأخر عن الموعد";
+  else if(done && ac && !rp && due && T>due) r.mon="تقرير متأخر";
+  else if(done && rp && f.evd!=="مكتملة") r.mon="شواهد ناقصة";
+  else if(r.lvl==="غير متحقق") r.mon="مؤشر غير متحقق";
+  else if(f.st==="منفذ جزئيًا") r.mon="تنفيذ جزئي";
+  else if(f.st==="منفذ") r.mon="سليم";
+  else if(!pl) r.mon="غير مجدول";
+  else r.mon="ضمن الموعد";
+  if(r.mon==="متأخر عن الموعد") r.days=daysBetween(pl,T);
+  else if(r.mon==="تقرير متأخر") r.days=daysBetween(due,T);
+  else if(r.mon==="شواهد ناقصة") r.days=due?Math.max(0,daysBetween(due,T)):0;
+  else if(r.mon==="تنفيذ جزئي") r.days=ac?Math.max(0,daysBetween(ac,T)):0;
+  if(["سليم","ضمن الموعد","غير مجدول"].indexOf(r.mon)<0){
+    if(r.days>=C("l3")){ r.accN=3; r.acc=lvlName(3); r.action="محضر مساءلة رسمي من "+gtx(S.cfg.r3); }
+    else if(r.mon==="مؤشر غير متحقق" || r.days>=C("l2")){ r.accN=2; r.acc=lvlName(r.mon==="متأخر عن الموعد"?"2a":"2b"); r.action="إشعار كتابي وخطة تصحيحية بموعد محدد"; }
+    else { r.accN=1; r.acc=lvlName(1); r.action="تنبيه المسؤول ومتابعته خلال أسبوع"; }
+  }
+  const e=evOf(p), sc=[e.pr,e.ex,e.ad].map(num2).filter(x=>x!==null&&x>=1&&x<=5);
+  r.avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null;
+  r.final=null; r.grade="";
+  if(f.st && f.st!=="لم يحن موعده"){
+    const w=C("w1")+C("w2")+C("w3")||100;
+    const stv=f.st==="منفذ"?1:f.st==="منفذ جزئيًا"?0.5:0;
+    r.final=(stv*C("w1")+Math.min(r.P||0,1)*C("w2")+(r.avg===null?0:r.avg/5)*C("w3"))/w;
+    r.grade=r.final>=0.9?"ممتاز":r.final>=0.8?"جيد جدًا":r.final>=0.7?"جيد":"يحتاج تحسين";
+  }
+  return r;
+}
+const MON_CLS={"سليم":"ok","ضمن الموعد":"na","غير مجدول":"na","متأخر عن الموعد":"bad","تقرير متأخر":"warn","شواهد ناقصة":"warn","مؤشر غير متحقق":"bad","تنفيذ جزئي":"warn"};
+function monTag(m){ return m?`<span class="mt ${MON_CLS[m]||"na"}">${esc(m)}</span>`:""; }
+
+/* ---------- 5) المتابعة ---------- */
+function fuFilterOk(p,r){ const F=S.fuf||{}; if(F.dom && p.dom!==F.dom) return false; if(F.sem && semOf(p)!==F.sem && semOf(p)!=="الفصلان") return false; if(F.need && ["سليم","ضمن الموعد","غير مجدول"].indexOf(r.mon)>-1) return false; return true; }
+function viewFollow(){
+  if(!S.progs.length) return `<div class="card"><p class="note" style="margin:0">أضف برامج الخطة أولًا في خطوة «البرامج».</p></div>`;
+  const F=S.fuf||(S.fuf={}), rs=S.progs.map(p=>[p,calc(p)]);
+  const need=rs.filter(x=>["سليم","ضمن الموعد","غير مجدول"].indexOf(x[1].mon)<0).length;
+  let h=`<div class="card"><h2>متابعة تنفيذ الخطة</h2>
+    <p class="hint">بعد تنفيذ كل برنامج: حدّد الحالة والتاريخ الفعلي والأعداد والقيمة الفعلية للمؤشر والشواهد. تُحسب نسبة التحقق وحالة المراقبة ومستوى المساءلة تلقائيًا (مهلة رفع التقرير ${C("rep")} أيام — تُعدّل من «لوحة المؤشرات»).</p>
+    <div class="g g4">
+      ${field("المجال",`<select data-k="fuf.dom"><option value="">الكل</option>${DOMS.map(d=>`<option${F.dom===d?" selected":""}>${esc(d)}</option>`).join("")}</select>`)}
+      ${field("الفصل",`<select data-k="fuf.sem"><option value="">الكل</option>${SEM_LIST.slice(0,2).map(d=>`<option${F.sem===d?" selected":""}>${esc(d)}</option>`).join("")}</select>`)}
+      <div><label class="lb">&nbsp;</label><label class="ckl"><input type="checkbox" data-act="fuNeed"${F.need?" checked":""}> ما يحتاج إجراء فقط (${need})</label></div>
+    </div></div>`;
+  rs.forEach(([p,r],i)=>{
+    if(!fuFilterOk(p,r)) return;
+    const f=fuOf(p), K="fu."+p.id+".";
+    const unit=p.kind==="num"?"عدد":"%";
+    h+=`<details class="card pcard"${p._fo?" open":""} data-fid="${p.id}"><summary><span class="pn">${i+1}</span><b>${esc(p.name||"بدون اسم")}</b><span class="tag">${esc(p.dom||"")}</span>${f.st?`<span class="tag opp">${esc(f.st)}</span>`:""}${monTag(r.mon)}${r.P!==null?`<span class="tag">تحقق المؤشر: ${pctTxt(r.P)}</span>`:""}</summary>
+      <div class="g g4" style="margin-top:12px">
+        ${field("الفصل الدراسي",`<select data-k="${K}sem">${SEM_LIST.map(o=>`<option${semOf(p)===o?" selected":""}>${o}</option>`).join("")}</select>`)}
+        ${field("التاريخ المخطط (آخر فعالية)",`<input type="date" data-k="${K}plan" value="${esc(f.plan)}">`)}
+        ${field("التاريخ الفعلي",`<input type="date" data-k="${K}act" value="${esc(f.act)}">`)}
+        ${field("حالة التنفيذ",sel(K+"st",ST_LIST,"—"))}
+        ${field("عدد المستهدفين",inp(K+"tgt","",'inputmode="numeric"'))}
+        ${field("عدد المستفيدين",inp(K+"ben","",'inputmode="numeric"'))}
+        ${field("نسبة المشاركة",`<input disabled value="${pctTxt(r.part)}">`)}
+        ${field("تاريخ رفع التقرير",`<input type="date" data-k="${K}rep" value="${esc(f.rep)}">`)}
+      </div>
+      <div class="kpibox"><b>مؤشر الأداء:</b> ${esc(p.kpi||"—")} — <b>المستهدف:</b> ${esc(p.target||"—")}
+        ${num2(p.tval)===null?`<div class="note" style="margin:6px 0 0">لا يوجد «مستهدف رقمي» لهذا البرنامج. أضفه من بطاقته في خطوة «البرامج» لتُحسب نسبة التحقق.</div>`:""}
+        <div class="g g4" style="margin-top:8px">
+          ${field("المستهدف الرقمي",`<input disabled value="${esc(p.tval)} ${p.dir==="down"?"(خفض %)":unit}">`)}
+          ${p.dir==="down"?field("قيمة خط الأساس",inp(K+"base","مثال: عدد الحالات أو النسبة في العام السابق",'inputmode="decimal"')):""}
+          ${field(p.dir==="down"?"القيمة الحالية (بعد التنفيذ)":`القيمة الفعلية (${unit})`,inp(K+"actual","",'inputmode="decimal"'))}
+          ${field("نسبة تحقق المؤشر",`<input disabled value="${r.P!==null?pctTxt(r.P)+" — "+r.lvl:(p.dir==="down"&&r.achieved!==null?"":"")}">`)}
+        </div>
+        ${p.dir==="down"&&r.achieved!==null?`<p class="hint" style="margin:6px 0 0">نسبة الخفض المتحققة: ${Math.round(r.achieved*10)/10}%</p>`:""}</div>
+      <div class="g g3" style="margin-top:10px">
+        ${field("اكتمال الشواهد",sel(K+"evd",EVD_LIST,"—"))}
+        ${field("رابط الشواهد",inp(K+"link","رابط OneDrive أو غيره",'dir="ltr"'))}
+        ${field("ملاحظات المسؤول",inp(K+"note"))}
+      </div>
+      ${r.accN?`<div class="accbar lv${r.accN}"><b>${esc(r.acc)}</b> — ${esc(r.action)}${r.days?` (منذ ${r.days} يومًا)`:""}<button class="btn light sm" data-act="accFrom" data-i="${i}">+ تسجيل في سجل المساءلة</button></div>`:""}
+    </details>`;
+  });
+  return h;
+}
+
+/* ---------- 6) التقييم ---------- */
+function viewEval(){
+  if(!S.progs.length) return `<div class="card"><p class="note" style="margin:0">أضف برامج الخطة أولًا.</p></div>`;
+  const opts5=[["5","5 ممتاز"],["4","4 جيد جدًا"],["3","3 جيد"],["2","2 مقبول"],["1","1 غير مرضٍ"]];
+  let h=`<div class="card"><h2>تقييم برامج الخطة</h2>
+    <p class="hint">يقيّم ${gtx("مدير المدرسة")} ولجنة التميز واللجنة الإدارية كل برنامج من 1 إلى 5. الدرجة النهائية = حالة التنفيذ (${C("w1")}%) + تحقق المؤشر (${C("w2")}%) + متوسط المقيِّمين (${C("w3")}%). التقدير: ممتاز 90% فأعلى، جيد جدًا 80–89%، جيد 70–79%، يحتاج تحسين أقل من 70%.</p></div>`;
+  S.progs.forEach((p,i)=>{
+    const r=calc(p), f=fuOf(p), K="ev."+p.id+".";
+    evOf(p);
+    h+=`<details class="card pcard"${p._eo?" open":""} data-eid="${p.id}"><summary><span class="pn">${i+1}</span><b>${esc(p.name||"بدون اسم")}</b>${f.st?`<span class="tag opp">${esc(f.st)}</span>`:'<span class="tag warn">لم تُحدَّد حالة التنفيذ</span>'}${r.P!==null?`<span class="tag">المؤشر: ${pctTxt(Math.min(r.P,1))}</span>`:""}${r.final!==null?`<span class="tag st-so">الدرجة: ${pctTxt(r.final)} — ${r.grade}</span>`:""}</summary>
+      <div class="g g3" style="margin-top:12px">
+        ${field(gtx("تقييم مدير المدرسة"),sel(K+"pr",opts5,"—"))}${field("تقييم لجنة التميز",sel(K+"ex",opts5,"—"))}${field("تقييم اللجنة الإدارية",sel(K+"ad",opts5,"—"))}
+        ${field(gtx("ملاحظات مدير المدرسة"),inp(K+"prn"))}${field("ملاحظات لجنة التميز",inp(K+"exn"))}${field("ملاحظات اللجنة الإدارية",inp(K+"adn"))}
+      </div>
+      <div class="g g3" style="margin-top:10px">
+        ${field("متوسط المقيِّمين",`<input disabled value="${r.avg!==null?Math.round(r.avg*100)/100:""}">`)}
+        ${field("الدرجة النهائية والتقدير",`<input disabled value="${r.final!==null?pctTxt(r.final)+" — "+r.grade:(f.st==="لم يحن موعده"?"لم يحن موعده":"")}">`)}
+        ${field("قرار اللجان",sel(K+"dec",DEC_LIST,"—"))}
+      </div></details>`;
+  });
+  return h;
+}
+
+/* ---------- 7) لوحة المؤشرات وسجل المساءلة ---------- */
+function dashData(){
+  const rs=S.progs.map(p=>({p,r:calc(p),f:fuOf(p)}));
+  const doms=DOMS.concat([...new Set(S.progs.map(p=>p.dom).filter(d=>d&&DOMS.indexOf(d)<0))]);
+  const byDom=doms.map(d=>{ const g=rs.filter(x=>x.p.dom===d); if(!g.length) return null;
+    const c=s=>g.filter(x=>x.f.st===s).length, Ps=g.map(x=>x.r.P).filter(v=>v!==null), Fs=g.map(x=>x.r.final).filter(v=>v!==null);
+    return {d, n:g.length, done:c("منفذ"), part:c("منفذ جزئيًا"), post:c("مؤجل"), no:c("لم ينفذ"), comp:(c("منفذ")+0.5*c("منفذ جزئيًا"))/g.length, P:Ps.length?Ps.reduce((a,b)=>a+Math.min(b,1),0)/Ps.length:null, F:Fs.length?Fs.reduce((a,b)=>a+b,0)/Fs.length:null}; }).filter(Boolean);
+  const tot={d:"الإجمالي", n:rs.length}; ["done","part","post","no"].forEach(k=>tot[k]=byDom.reduce((a,x)=>a+x[k],0));
+  tot.comp=rs.length?(tot.done+0.5*tot.part)/rs.length:0;
+  const Ps=rs.map(x=>x.r.P).filter(v=>v!==null), Fs=rs.map(x=>x.r.final).filter(v=>v!==null);
+  tot.P=Ps.length?Ps.reduce((a,b)=>a+Math.min(b,1),0)/Ps.length:null; tot.F=Fs.length?Fs.reduce((a,b)=>a+b,0)/Fs.length:null;
+  const lv=["متحقق","قريب من التحقق","غير متحقق"].map(l=>[l,rs.filter(x=>x.r.lvl===l).length]);
+  const evs=[[gtx("مدير المدرسة"),"pr"],["لجنة التميز","ex"],["اللجنة الإدارية","ad"]].map(([n,k])=>{ const v=S.progs.map(p=>num2(evOf(p)[k])).filter(x=>x!==null); return [n, v.length?v.reduce((a,b)=>a+b,0)/v.length:null, v.length]; });
+  const sems=SEM_LIST.map(s=>{ const g=rs.filter(x=>semOf(x.p)===s); const ex=g.filter(x=>x.f.st==="منفذ"||x.f.st==="منفذ جزئيًا").length; return [s,g.length,ex,g.length?ex/g.length:null]; });
+  const evd=EVD_LIST.map(e=>[e,rs.filter(x=>x.f.evd===e).length]).concat([["لم تُحدَّد",rs.filter(x=>!x.f.evd).length]]);
+  const mons={}; rs.forEach(x=>{ mons[x.r.mon]=(mons[x.r.mon]||0)+1; });
+  return {rs,byDom,tot,lv,evs,sems,evd,mons};
+}
+function bar(v){ const w=v===null?0:Math.max(0,Math.min(100,v*100)); return `<div class="bar"><i style="width:${w}%"></i><span>${v===null?"—":pctTxt(v)}</span></div>`; }
+function viewDash(){
+  const D=dashData(), T=D.tot, open=S.acc.filter(a=>a.status!=="مغلقة").length;
+  let h=`<div class="card"><h2>لوحة مؤشرات الخطة التشغيلية</h2>
+    <div class="kpis"><div><b>${T.n}</b><span>برنامج</span></div><div><b>${pctTxt(T.comp)||"0%"}</b><span>نسبة الإنجاز</span></div><div><b>${T.P===null?"—":pctTxt(T.P)}</b><span>متوسط تحقق المؤشرات</span></div><div><b>${T.F===null?"—":pctTxt(T.F)}</b><span>متوسط الدرجة النهائية</span></div><div><b>${open}</b><span>ملاحظة مساءلة مفتوحة</span></div></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>المجال</th><th class="num">عدد البرامج</th><th class="num">منفذ</th><th class="num">منفذ جزئيًا</th><th class="num">مؤجل</th><th class="num">لم ينفذ</th><th style="width:20%">نسبة الإنجاز</th><th style="width:18%">متوسط تحقق المؤشر</th><th class="num">متوسط الدرجة النهائية</th></tr></thead><tbody>
+    ${D.byDom.concat([T]).map(x=>`<tr${x===T?' style="font-weight:800;background:#f6f9fa"':""}><td>${esc(x.d)}</td><td class="num">${x.n}</td><td class="num">${x.done}</td><td class="num">${x.part}</td><td class="num">${x.post}</td><td class="num">${x.no}</td><td>${bar(x.comp)}</td><td>${bar(x.P)}</td><td class="num">${x.F===null?"—":pctTxt(x.F)}</td></tr>`).join("")}
+    </tbody></table></div></div>
+  <div class="g g2">
+    <div class="card"><h3 style="margin-top:0">مستوى تحقق المؤشرات</h3><table class="tbl"><tbody>${D.lv.map(([l,n])=>`<tr><td>${l}</td><td class="num">${n}</td></tr>`).join("")}</tbody></table>
+      <h3>التنفيذ حسب الفصل الدراسي</h3><table class="tbl"><thead><tr><th>الفصل</th><th class="num">المخطط</th><th class="num">المنفذ</th><th style="width:40%">نسبة الإنجاز</th></tr></thead><tbody>${D.sems.map(s=>`<tr><td>${s[0]}</td><td class="num">${s[1]}</td><td class="num">${s[2]}</td><td>${bar(s[3])}</td></tr>`).join("")}</tbody></table></div>
+    <div class="card"><h3 style="margin-top:0">متوسط تقييم المقيِّمين (من 5)</h3><table class="tbl"><tbody>${D.evs.map(e=>`<tr><td>${esc(e[0])}</td><td class="num">${e[1]===null?"—":Math.round(e[1]*100)/100}</td><td class="num hint">${e[2]} برنامج</td></tr>`).join("")}</tbody></table>
+      <h3>اكتمال الشواهد</h3><table class="tbl"><tbody>${D.evd.map(e=>`<tr><td>${e[0]}</td><td class="num">${e[1]}</td></tr>`).join("")}</tbody></table>
+      <h3>حالة المراقبة</h3><div class="row">${Object.keys(D.mons).map(m=>`${monTag(m)}<b style="margin-inline-end:8px">${D.mons[m]}</b>`).join("")}</div></div>
+  </div>`;
+  h+=viewAcc()+viewCfg();
+  return h;
+}
+function viewAcc(){
+  const opts=S.progs.map(p=>[p.id,p.name||"بدون اسم"]);
+  return `<div class="card"><div class="row between"><h2 style="margin:0">سجل المساءلة</h2><button class="btn light sm" data-act="accAdd">+ ملاحظة</button></div>
+    <p class="hint" style="margin-top:8px">يُسجَّل فيه كل إجراء مساءلة، ويُراجَع في اجتماعات اللجنة الإدارية ولجنة التميز. يمكن التسجيل مباشرة من بطاقة البرنامج في «المتابعة» فيُعبّأ تلقائيًا.</p>
+    ${S.acc.length?S.acc.map((a,i)=>{ const K="acc."+i+".", due=dParse(a.due), over=(due&&a.status!=="مغلقة")?Math.max(0,daysBetween(due,today())):0;
+      return `<div class="pitem"><div class="g g4">
+        ${field("التاريخ",`<input type="date" data-k="${K}date" value="${esc(a.date)}">`)}
+        ${field("البرنامج",sel(K+"prog",opts,"—"))}
+        ${field("المسؤول عن التنفيذ",`<input disabled value="${esc((S.progs.find(p=>p.id===a.prog)||{}).resp||"")}">`)}
+        ${field("نوع الملاحظة",sel(K+"type",NOTE_TYPES,"—"))}
+        ${field("مستوى المساءلة",sel(K+"lvl",[lvlName(1),lvlName("2a"),lvlName("2b"),lvlName(3)],"—"))}
+        ${field("الإجراء المتخذ",sel(K+"action",ACC_ACTIONS,"—"))}
+        ${field("الموعد النهائي للتصحيح",`<input type="date" data-k="${K}due" value="${esc(a.due)}">`)}
+        ${field("حالة الملاحظة",sel(K+"status",ACC_STATUS,"—"))}
+      </div><div class="g g3" style="margin-top:8px">
+        ${field("وصف الملاحظة",inp(K+"desc"))}${field("الإجراء التصحيحي المطلوب",inp(K+"fix"))}
+        ${field("تاريخ الإغلاق",`<input type="date" data-k="${K}closed" value="${esc(a.closed)}">`)}
+      </div><div class="row between" style="margin-top:6px"><span class="hint" style="margin:0">${over?`<span class="mt bad">متجاوز الموعد ${over} يومًا</span>`:""}</span><button class="btn danger" data-act="accDel" data-i="${i}">حذف</button></div></div>`; }).join(""):`<p class="hint">لا توجد ملاحظات.</p>`}</div>`;
+}
+function viewCfg(){
+  return `<div class="card"><details><summary class="grp" style="cursor:pointer">الإعدادات: الأوزان ومهلة التقارير وسلّم المساءلة</summary>
+    <div class="g g3" style="margin-top:10px">${field("وزن حالة التنفيذ %",inp("cfg.w1","30",'inputmode="numeric"'))}${field("وزن تحقق المؤشر %",inp("cfg.w2","40",'inputmode="numeric"'))}${field("وزن تقييم المقيِّمين %",inp("cfg.w3","30",'inputmode="numeric"'))}</div>
+    ${C("w1")+C("w2")+C("w3")!==100?`<p class="note" style="margin-top:8px">مجموع الأوزان ${C("w1")+C("w2")+C("w3")}% — يُفضل أن يكون 100%.</p>`:""}
+    <div class="g g3" style="margin-top:10px">${field("مهلة رفع التقرير بعد التنفيذ (أيام)",inp("cfg.rep","7",'inputmode="numeric"'))}${field("بداية المستوى الثاني (أيام مخالفة)",inp("cfg.l2","8",'inputmode="numeric"'))}${field("بداية المستوى الثالث (أيام مخالفة)",inp("cfg.l3","22",'inputmode="numeric"'))}</div>
+    <div class="g g4" style="margin-top:10px">${field("المستوى 1 (المتابعة اليومية)",inp("cfg.r1"))}${field("المستوى 2 — التأخر في التنفيذ",inp("cfg.r2a"))}${field("المستوى 2 — الجودة والشواهد والمؤشر",inp("cfg.r2b"))}${field("المستوى 3 (المساءلة الرسمية)",inp("cfg.r3"))}</div>
+    <div class="row" style="margin-top:10px"><button class="btn light sm" data-act="cfgReset">استعادة القيم الافتراضية</button></div></details></div>`;
+}
+
+/* ---------- طباعة المرحلة 2 (A4 أفقي) ---------- */
+function landWrap(inner){ return `<div class="pg land">${hdr()}${inner}</div>`; }
+function printFollow(list){
+  return landWrap(`<h1>متابعة تنفيذ الخطة التشغيلية</h1><table class="it"><thead><tr><th>م</th><th style="width:14%">البرنامج</th><th>المسؤول عن التنفيذ</th><th>الفصل</th><th>التاريخ الفعلي</th><th>حالة التنفيذ</th><th>المستهدفون</th><th>المستفيدون</th><th>المشاركة</th><th style="width:13%">مؤشر الأداء</th><th>المستهدف</th><th>الفعلي</th><th>نسبة التحقق</th><th>مستوى التحقق</th><th>الشواهد</th><th>حالة المراقبة</th></tr></thead><tbody>
+    ${list.map(p=>{ const f=fuOf(p), r=calc(p); return `<tr><td class="c">${S.progs.indexOf(p)+1}</td><td><b>${P(p.name)}</b></td><td>${P(p.resp)}</td><td class="c">${P(semOf(p))}</td><td class="c">${P(fmtD(f.act))}</td><td class="c">${P(f.st)}</td><td class="c">${P(f.tgt)}</td><td class="c">${P(f.ben)}</td><td class="c">${pctTxt(r.part)}</td><td>${P(p.kpi)}</td><td class="c">${P(p.tval)}${p.dir==="down"?" (خفض)":""}</td><td class="c">${P(f.actual)}</td><td class="c">${pctTxt(r.P)}</td><td class="c">${P(r.lvl)}</td><td class="c">${P(f.evd)}</td><td class="c">${P(r.mon)}</td></tr>`; }).join("")}</tbody></table>`);
+}
+function printEval(list){
+  return landWrap(`<h1>تقييم برامج الخطة التشغيلية</h1><table class="it"><thead><tr><th>م</th><th style="width:15%">البرنامج</th><th>المجال</th><th>حالة التنفيذ</th><th>تحقق المؤشر</th><th>${gtx("مدير المدرسة")}</th><th style="width:11%">ملاحظات</th><th>لجنة التميز</th><th style="width:11%">ملاحظات</th><th>اللجنة الإدارية</th><th style="width:11%">ملاحظات</th><th>المتوسط</th><th>الدرجة النهائية</th><th>التقدير</th><th>قرار اللجان</th></tr></thead><tbody>
+    ${list.map(p=>{ const f=fuOf(p), e=evOf(p), r=calc(p); return `<tr><td class="c">${S.progs.indexOf(p)+1}</td><td><b>${P(p.name)}</b></td><td class="c">${P(p.dom)}</td><td class="c">${P(f.st)}</td><td class="c">${r.P===null?"":pctTxt(Math.min(r.P,1))}</td><td class="c">${P(e.pr)}</td><td>${P(e.prn)}</td><td class="c">${P(e.ex)}</td><td>${P(e.exn)}</td><td class="c">${P(e.ad)}</td><td>${P(e.adn)}</td><td class="c">${r.avg===null?"":Math.round(r.avg*100)/100}</td><td class="c">${pctTxt(r.final)}</td><td class="c">${P(r.grade)}</td><td class="c">${P(e.dec)}</td></tr>`; }).join("")}</tbody></table>
+    <p class="fn">الدرجة النهائية = حالة التنفيذ (${C("w1")}%) + تحقق المؤشر (${C("w2")}%) + متوسط المقيِّمين ÷ 5 (${C("w3")}%).</p>`);
+}
+function printDash(){
+  const D=dashData(), T=D.tot;
+  return landWrap(`<h1>لوحة مؤشرات الخطة التشغيلية</h1><table><thead><tr><th>المجال</th><th>عدد البرامج</th><th>منفذ</th><th>منفذ جزئيًا</th><th>مؤجل</th><th>لم ينفذ</th><th>نسبة الإنجاز</th><th>متوسط تحقق المؤشر</th><th>متوسط الدرجة النهائية</th></tr></thead><tbody>
+    ${D.byDom.concat([T]).map(x=>`<tr${x===T?' style="font-weight:800"':""}><td${x===T?' class="gy"':""}>${P(x.d)}</td><td class="c">${x.n}</td><td class="c">${x.done}</td><td class="c">${x.part}</td><td class="c">${x.post}</td><td class="c">${x.no}</td><td class="c">${pctTxt(x.comp)}</td><td class="c">${x.P===null?"—":pctTxt(x.P)}</td><td class="c">${x.F===null?"—":pctTxt(x.F)}</td></tr>`).join("")}</tbody></table>
+    <table style="width:100%;margin-top:6px"><tr style="vertical-align:top"><td style="border:0;width:33%;padding:0 0 0 6px"><table><thead><tr><th>مستوى تحقق المؤشر</th><th>العدد</th></tr></thead><tbody>${D.lv.map(([l,n])=>`<tr><td>${l}</td><td class="c">${n}</td></tr>`).join("")}</tbody></table></td>
+    <td style="border:0;width:34%;padding:0 6px"><table><thead><tr><th>الفصل</th><th>المخطط</th><th>المنفذ</th><th>الإنجاز</th></tr></thead><tbody>${D.sems.map(s=>`<tr><td>${s[0]}</td><td class="c">${s[1]}</td><td class="c">${s[2]}</td><td class="c">${pctTxt(s[3])}</td></tr>`).join("")}</tbody></table></td>
+    <td style="border:0;width:33%;padding:0 6px 0 0"><table><thead><tr><th>المقيِّم</th><th>المتوسط (من 5)</th></tr></thead><tbody>${D.evs.map(e=>`<tr><td>${P(e[0])}</td><td class="c">${e[1]===null?"—":Math.round(e[1]*100)/100}</td></tr>`).join("")}</tbody></table></td></tr></table>`);
+}
+function printAcc(){
+  if(!S.acc.length) return "";
+  return landWrap(`<h1>سجل المساءلة — الخطة التشغيلية</h1><table class="it"><thead><tr><th>م</th><th>التاريخ</th><th style="width:13%">البرنامج</th><th>المسؤول عن التنفيذ</th><th>نوع الملاحظة</th><th style="width:15%">وصف الملاحظة</th><th>مستوى المساءلة</th><th>الإجراء المتخذ</th><th style="width:13%">الإجراء التصحيحي المطلوب</th><th>الموعد النهائي</th><th>الحالة</th><th>تاريخ الإغلاق</th></tr></thead><tbody>
+    ${S.acc.map((a,i)=>{ const p=S.progs.find(x=>x.id===a.prog)||{}; return `<tr><td class="c">${i+1}</td><td class="c">${P(fmtD(a.date))}</td><td>${P(p.name)}</td><td>${P(p.resp)}</td><td class="c">${P(a.type)}</td><td>${P(a.desc)}</td><td class="c">${P(a.lvl)}</td><td class="c">${P(a.action)}</td><td>${P(a.fix)}</td><td class="c">${P(fmtD(a.due))}</td><td class="c">${P(a.status)}</td><td class="c">${P(fmtD(a.closed))}</td></tr>`; }).join("")}</tbody></table>`);
+}
+
+/* ===================== 8) المراجعة والطباعة ===================== */
 function people(){
   const set=[]; S.progs.forEach(p=>parts(p.resp+"،"+p.sup).forEach(x=>{ x=x.replace(/^[-–\s]+|[-–\s]+$/g,""); if(x && set.indexOf(x)<0) set.push(x); })); return set;
 }
@@ -642,12 +896,17 @@ function viewPrint(){
         <label class="ckl"><input type="checkbox" id="pStrat" checked> الاستراتيجيات المنبثقة</label>
         <label class="ckl"><input type="checkbox" id="pSum" checked> جدول ملخص البرامج</label>
         <label class="ckl"><input type="checkbox" id="pCards" checked> بطاقات البرامج (الخطة الكاملة)</label>
-        <label class="ckl"><input type="checkbox" id="pSign" checked> الاعتماد</label></div>
+        <label class="ckl"><input type="checkbox" id="pSign" checked> الاعتماد</label>
+        <label class="lb" style="margin-top:10px">المتابعة والتقييم (A4 أفقي)</label>
+        <label class="ckl"><input type="checkbox" id="pFu"> تقرير متابعة التنفيذ</label>
+        <label class="ckl"><input type="checkbox" id="pEv"> تقييم البرامج</label>
+        <label class="ckl"><input type="checkbox" id="pDash"> لوحة المؤشرات</label>
+        <label class="ckl"><input type="checkbox" id="pAcc"> سجل المساءلة</label></div>
       <div>${field("طباعة برامج جهة محددة فقط",`<select id="pWho"><option value="">جميع البرامج</option>${ppl.map(x=>`<option>${esc(x)}</option>`).join("")}</select>`)}
         <p class="hint" style="margin-top:6px">تشمل البرامج التي تكون الجهة فيها مسؤولة أو مساندة.</p>
         ${field("أو مجال محدد",`<select id="pDom"><option value="">جميع المجالات</option>${DOMS.map(d=>`<option>${esc(d)}</option>`).join("")}</select>`)}</div>
     </div>
-    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="doPrint">🖨️ طباعة</button><button class="btn light" data-act="quickSum">طباعة مختصرة (بدون البطاقات)</button></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="doPrint">🖨️ طباعة</button><button class="btn light" data-act="quickSum">طباعة مختصرة (بدون البطاقات)</button><button class="btn light" data-act="fuPrint">طباعة المتابعة والتقييم فقط</button></div></div>
   <div class="card"><h2>البيانات</h2><p class="hint">البيانات محفوظة في متصفح هذا الجهاز فقط. صدّر نسخة احتياطية دوريًا، ولنقلها إلى جهاز آخر.</p>
     <div class="row"><button class="btn gold" data-act="backup">💾 النسخ الاحتياطي ونقل البيانات</button><button class="btn danger" data-act="reset" style="padding:9px 14px">مسح جميع بيانات الأداة</button></div></div>`;
 }
@@ -720,6 +979,10 @@ function printNow(full){
   if(on("pSum") && f.list.length) parts2.push(printSum(f.list));
   if(full && on("pCards")) parts2.push(printCards(f.list));
   if(on("pSign")) parts2.push(printSign());
+  if(on("pFu") && f.list.length) parts2.push(printFollow(f.list));
+  if(on("pEv") && f.list.length) parts2.push(printEval(f.list));
+  if(on("pDash") && S.progs.length) parts2.push(printDash());
+  if(on("pAcc")) parts2.push(printAcc());
   if(!parts2.length){ alert("اختر جزءًا واحدًا على الأقل للطباعة."); return; }
   document.getElementById("printArea").innerHTML=parts2.join("");
   document.body.classList.add("printing"); setTimeout(()=>window.print(),80);
@@ -734,12 +997,14 @@ function renderBackupWarn(){
 
 /* ===================== الأحداث ===================== */
 const view=document.getElementById("app");
+function keepFE(){ document.querySelectorAll("details[data-fid]").forEach(d=>{ const p=S.progs.find(x=>x.id===d.getAttribute("data-fid")); if(p) p._fo=d.open; }); document.querySelectorAll("details[data-eid]").forEach(d=>{ const p=S.progs.find(x=>x.id===d.getAttribute("data-eid")); if(p) p._eo=d.open; }); }
 function openIds(){ return [...document.querySelectorAll("details.pcard[open]")].map(d=>d.getAttribute("data-pid")); }
 function keepOpen(fn){ const ids=openIds(); fn(); S.progs.forEach(p=>{ if(ids.indexOf(p.id)>-1) p._open=true; }); }
 function onField(e){
   const t=e.target, k=t.getAttribute&&t.getAttribute("data-k"); if(!k) return;
   setPath(k,t.value); save();
   if(e.type==="change" && (/^progs\.\d+\.(name|dom|strat)$/.test(k)||k==="school.gender"||k==="school.stage")){ keepOpen(()=>{}); render(); }
+  else if(e.type==="change" && (/^(fu|ev|cfg|acc|fuf)\./.test(k))){ keepFE(); render(); }
 }
 view.addEventListener("input",onField);
 view.addEventListener("change",onField);
@@ -775,6 +1040,15 @@ document.addEventListener("click",e=>{
       if(!["s","w","o","t"].some(x=>S.an[x].length)){ alert("أضف بنود التحليل الرباعي أولًا في خطوة «تحليل الواقع»."); return; }
       const n=autoLinkAll(!all), left=S.progs.filter(p=>!stratOf(p)).length; toast(`رُبط ${n} برنامجًا تلقائيًا${left?` — بقي ${left} يحتاج ربطًا يدويًا من بطاقته`:""}`); break; }
     case "stratReset": S.strat[k]=""; break;
+    case "fuNeed": keepFE(); S.fuf.need=!S.fuf.need; break;
+    case "accAdd": keepFE(); S.acc.push({id:uid(),date:new Date().toISOString().slice(0,10),prog:"",type:"",desc:"",lvl:"",action:"",fix:"",due:"",status:"مفتوحة",closed:""}); break;
+    case "accDel": if(!confirm("حذف هذه الملاحظة من سجل المساءلة؟")) return; S.acc.splice(i,1); break;
+    case "accFrom": { keepFE(); const p=S.progs[i], r=calc(p), tmap={"متأخر عن الموعد":"تأخر في التنفيذ","تقرير متأخر":"تقرير متأخر","شواهد ناقصة":"شواهد ناقصة","مؤشر غير متحقق":"مؤشر غير متحقق","تنفيذ جزئي":"تنفيذ جزئي"};
+      const act=r.accN===3?"محضر مساءلة رسمي":r.accN===2?"إشعار كتابي وخطة تصحيحية":"تنبيه شفهي", d=new Date(); const due=new Date(d.getTime()+7*86400000);
+      S.acc.push({id:uid(),date:d.toISOString().slice(0,10),prog:p.id,type:tmap[r.mon]||"أخرى",desc:r.mon+(r.days?` (منذ ${r.days} يومًا)`:""),lvl:r.acc,action:act,fix:r.mon==="تقرير متأخر"||r.mon==="شواهد ناقصة"?"رفع التقرير واستكمال الشواهد":r.mon==="متأخر عن الموعد"?"تنفيذ البرنامج وتحديد موعد جديد معتمد":r.mon==="مؤشر غير متحقق"?"خطة تصحيحية لرفع تحقق المؤشر":"استكمال التنفيذ",due:due.toISOString().slice(0,10),status:"مفتوحة",closed:""});
+      toast("سُجّلت الملاحظة في سجل المساءلة (خطوة «لوحة المؤشرات والمساءلة»)"); break; }
+    case "cfgReset": if(!confirm("استعادة الأوزان والمهل وأسماء مستويات المساءلة الافتراضية؟")) return; S.cfg=cfgDefault(); break;
+    case "fuPrint": { ["pCover","pAn","pStrat","pSum","pCards","pSign"].forEach(id=>{ const e=document.getElementById(id); if(e) e.checked=false; }); ["pFu","pEv","pDash","pAcc"].forEach(id=>{ const e=document.getElementById(id); if(e) e.checked=true; }); printNow(true); return; }
     case "pAdd": { const p=newProg(); p._open=true; keepOpen(()=>S.progs.push(p)); break; }
     case "impProgs": impProgs(); return;
     case "pDel": if(!confirm(`حذف البرنامج «${S.progs[i].name||"بدون اسم"}»؟`)) return; keepOpen(()=>S.progs.splice(i,1)); break;
