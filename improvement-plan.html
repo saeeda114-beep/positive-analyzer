@@ -104,7 +104,8 @@ textarea{min-height:70px;resize:vertical;line-height:1.7;}
 .src{font-size:10.5px;font-weight:800;border-radius:6px;padding:0 6px;background:#eef3f5;color:var(--muted);}
 .src.r{background:#e7f0fb;color:#1f5fa8;} .src.d{background:#e8f3ef;color:#13704b;} .src.a{background:#f6efe1;color:#7a5a12;}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
-@media(max-width:600px){.modes{grid-template-columns:1fr;}}
+.modes.m3{grid-template-columns:repeat(3,1fr);}
+@media(max-width:600px){.modes,.modes.m3{grid-template-columns:1fr;}}
 .mode{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:right;font-family:inherit;}
 .mode b{display:block;font-size:14.5px;color:var(--navy-800);}
 .mode span{font-size:12.5px;color:var(--muted);}
@@ -502,7 +503,7 @@ function blank(){
     ind:{},
     swot:{s:[],w:[],o:[],t:[]},
     swotMeta:{s:[],w:[],o:[],t:[]},
-    desc:{env:[],near:[],chal:[],res:[],dir:[],notes:{},density:"30"},
+    desc:{env:[],near:[],chal:[],res:[],dir:[],notes:{},density:"30",mode:"both"},
     prio:[], domLevel:{}, prioMode:"focus",
     team:[],
     plan:{rows:[], recs:""},
@@ -540,6 +541,7 @@ function load(){
   ["env","near","chal","res","dir"].forEach(g=>{ if(!Array.isArray(d.desc[g])) d.desc[g]=[]; });
   if(!d.desc.notes||typeof d.desc.notes!=="object") d.desc.notes={};
   if(d.desc.density===undefined||d.desc.density===null) d.desc.density="30";
+  if(["both","report","desc"].indexOf(d.desc.mode)<0) d.desc.mode="both";
   if(!d.swotMeta||typeof d.swotMeta!=="object") d.swotMeta={};
   for(const k of ["s","w","o","t"]){ if(!Array.isArray(d.swotMeta[k])) d.swotMeta[k]=[]; while(d.swotMeta[k].length<d.swot[k].length) d.swotMeta[k].push({}); d.swotMeta[k].length=d.swot[k].length; }
   if(!(d.step>=0 && d.step<10)) d.step=0;
@@ -898,7 +900,9 @@ function gfill(t){
   return String(t).replace(/\{st\}/g,girls?"الطالبات":"الطلاب").replace(/\{tc\}/g,girls?"معلمات":"معلمين").replace(/\{ch\}/g,girls?"لبناتهم":"لأبنائهم");
 }
 function descGroup(g){ return DESC.find(x=>x.g===g); }
-function descSel(g){ const G=descGroup(g); const on=S.desc[g]||[]; return G.opts.filter(o=>on.indexOf(o[0])>-1); }
+/* مصدر التحليل: both = التقرير والوصف، report = التقرير فقط، desc = الوصف فقط */
+function anMode(){ const m=S.desc&&S.desc.mode; return m==="report"||m==="desc"?m:"both"; }
+function descSel(g){ if(anMode()==="report") return []; const G=descGroup(g); const on=S.desc[g]||[]; return G.opts.filter(o=>on.indexOf(o[0])>-1); }
 function okIds(ids){ const all=allItems().map(x=>x.id); return (ids||[]).filter(id=>all.indexOf(id)>-1 && applies(id)); }
 function hit(a,b){ return a.some(x=>b.indexOf(x)>-1); }
 
@@ -928,7 +932,7 @@ function buildSwot(){
   const usedChal={}, usedRes={};
   THEMES.forEach(t=>{
     const ids=okIds(t.ids);
-    const meas=ids.filter(id=>pctOk(S.ind[id])).map(id=>({id,p:num(S.ind[id])}));
+    const meas=anMode()==="desc"?[]:ids.filter(id=>pctOk(S.ind[id])).map(id=>({id,p:num(S.ind[id])}));
     const low=meas.filter(x=>x.p<75).sort((a,b)=>a.p-b.p);
     const conf=chal.filter(c=>hit(c.ids,ids));
     const dirHit=hit(ids,dirIds);
@@ -947,7 +951,7 @@ function buildSwot(){
   /* تحديات من الوصف لا يقابلها مؤشر ضعيف في التقرير */
   chal.forEach(c=>{
     if(usedChal[c.key]) return;
-    const strong=c.ids.some(id=>pctOk(S.ind[id]) && num(S.ind[id])>=75);
+    const strong=anMode()!=="desc" && c.ids.some(id=>pctOk(S.ind[id]) && num(S.ind[id])>=75);
     const same=R.w.find(x=>x.src==="d" && x.ids.join()===c.ids.join());
     if(same){ same.text=same.text.replace(/\.$/,"")+`، و${c.text}.`; same.score+=3; return; }
     R.w.push({text:c.text+".", title:c.text, ids:c.ids, src:"d", score:(strong?6:12)+(hit(c.ids,dirIds)?10:0)});
@@ -956,7 +960,7 @@ function buildSwot(){
   const wIds=[].concat(...R.w.map(x=>x.ids));
   descSel("near").forEach(o=>{ const ids=okIds(o[2]); R.o.push({text:gfill(o[3])+".", ids, src:"d", score:10+(hit(ids,wIds)?10:0)+(hit(ids,dirIds)?5:0)}); });
   descSel("env").forEach(o=>{ const ids=okIds(o[2]); R.t.push({text:gfill(o[3])+".", ids, src:"d", score:10+(hit(ids,wIds)?10:0)+(hit(ids,dirIds)?5:0)}); });
-  autoFacts().forEach(f=>R[f.q].push({text:f.text+".", title:f.title||f.text, ids:f.ids, src:"a", score:f.score}));
+  if(anMode()!=="report") autoFacts().forEach(f=>R[f.q].push({text:f.text+".", title:f.title||f.text, ids:f.ids, src:"a", score:f.score}));
   for(const k in R){ R[k].sort((a,b)=>b.score-a.score); R[k]=R[k].slice(0,SWOT_MAX); }
   return R;
 }
@@ -967,7 +971,7 @@ function ensureMeta(){
 function applySwot(mode){
   const R=buildSwot();
   const n=R.s.length+R.w.length+R.o.length+R.t.length;
-  if(!n){ alert("لا توجد بيانات كافية للتحليل.\nأدخل نسب المؤشرات (أو ارفع تقرير التقويم)، واختر عناصر من «وصف المدرسة»."); return false; }
+  if(!n){ const md=anMode(); alert("لا توجد بيانات كافية للتحليل.\n"+(md==="report"?"مصدر التحليل «تقرير التقويم فقط»: أدخل نسب المؤشرات أو ارفع تقرير التقويم.":md==="desc"?"مصدر التحليل «وصف المدرسة فقط»: اختر عناصر من خطوة «وصف المدرسة».":"أدخل نسب المؤشرات (أو ارفع تقرير التقويم)، واختر عناصر من «وصف المدرسة».")); return false; }
   ensureMeta();
   for(const k in R){
     if(mode==="rep"){ S.swot[k]=[]; S.swotMeta[k]=[]; }
@@ -982,7 +986,8 @@ function viewDesc(){
   const facts=autoFacts();
   const qn={s:"قوة",w:"ضعف",o:"فرصة",t:"تهديد"};
   let h=`<div class="card"><h2>وصف واقع المدرسة</h2>
-    <p class="hint" style="margin:0">اختر ما ينطبق على مدرستك. تُدمج اختياراتك مع نتائج التقرير لتخرج بأهم ${SWOT_MAX} بنود في كل قسم من التحليل الرباعي. لا يلزم اختيار كل شيء.</p></div>
+    <p class="hint" style="margin:0">اختر ما ينطبق على مدرستك. تُدمج اختياراتك مع نتائج التقرير لتخرج بأهم ${SWOT_MAX} بنود في كل قسم من التحليل الرباعي. لا يلزم اختيار كل شيء.</p>
+    ${anMode()==="report"?`<div class="note" style="margin:10px 0 0">مصدر التحليل الحالي «تقرير التقويم فقط»، فلن تُستخدم اختيارات هذه الصفحة. لتغييره: خطوة «التحليل الرباعي».</div>`:anMode()==="desc"?`<div class="sugg" style="margin:10px 0 0">مصدر التحليل الحالي «وصف المدرسة فقط»: يُبنى التحليل من اختيارات هذه الصفحة دون نسب التقرير.</div>`:""}</div>
   <div class="card"><h2>أ- من بيانات المدرسة (تلقائيًا)</h2>
     ${facts.length?`<ul class="facts">${facts.map(f=>`<li>${esc(f.text)} <span class="src a">${qn[f.q]}</span></li>`).join("")}</ul>`:`<p class="hint" style="margin:0">لا توجد ملاحظات بعد. تُقرأ من «البيانات الأساسية» (نوع المبنى، الفترة، الاشتراك) ومن «الإحصائيات» (العجز وكثافة الفصول).</p>`}
     <div class="g g4" style="margin-top:10px">${field("حد كثافة الفصل (طالب/فصل)",inp("desc.density","30",'inputmode="numeric"'))}</div></div>`;
@@ -1009,9 +1014,11 @@ function listBox(key,title,cls,sug){
 }
 function viewSwot(){
   const has=["s","w","o","t"].some(k=>S.swot[k].length);
-  const noDesc=!DESC.some(g=>(S.desc[g.g]||[]).length);
+  const noDesc=anMode()!=="report" && !DESC.some(g=>(S.desc[g.g]||[]).length);
+  const md=anMode(), MODES=[["both","التقرير والوصف (موصى به)","يجمع نتائج التقرير مع وصف فريق التحليل."],["report","تقرير التقويم فقط","من مؤشرات التقرير وحدها؛ تبقى الفرص والتهديدات للإدخال اليدوي."],["desc","وصف المدرسة فقط","للمدرسة التي ليس لديها تقرير تقويم."]];
   return `<div class="card"><h2>6- تحليل واقع مجالات الممارسات الإشرافية بالمدرسة</h2>
     <p class="hint">يُبنى التحليل من نتائج التقرير ووصف المدرسة، ويختار أهم ${SWOT_MAX} بنود في كل قسم. نقاط القوة والضعف عوامل داخلية، والفرص والتهديدات عوامل خارجية.</p>
+    <label class="lb">مصدر التحليل</label><div class="modes m3">${MODES.map(m=>`<button class="mode${md===m[0]?" on":""}" data-act="anMode" data-m="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join("")}</div>
     ${noDesc?`<div class="note">لم تُعبّأ «وصف المدرسة» بعد، فسيعتمد التحليل على التقرير فقط وتبقى الفرص والتهديدات فارغة. <button class="btn light sm" data-go="4">الذهاب إلى وصف المدرسة</button></div>`:""}
     <div class="row" style="margin-bottom:6px">${has
       ?`<button class="btn gold" data-act="swotBuild" data-m="rep">↻ استبدال البنود بتحليل جديد</button><button class="btn light" data-act="swotBuild" data-m="add">+ إضافة التحليل إلى البنود الحالية</button>`
@@ -1984,6 +1991,7 @@ document.addEventListener("click",e=>{
     case "descTog": { const g=b.getAttribute("data-g"), o=b.getAttribute("data-o"), G=descGroup(g), a2=S.desc[g]||(S.desc[g]=[]), j=a2.indexOf(o);
       if(j>-1) a2.splice(j,1); else { if(G.max && a2.length>=G.max){ toast(`الحد الأقصى ${G.max} اختيارات`); return; } a2.push(o); } break; }
     case "descToSwot": { if(["s","w","o","t"].some(x=>S.swot[x].length)){ go(5); return; } if(applySwot("rep")) go(5); return; }
+    case "anMode": S.desc.mode=["report","desc"].indexOf(b.getAttribute("data-m"))>-1?b.getAttribute("data-m"):"both"; toast("غيّرت مصدر التحليل — اضغط «استبدال البنود بتحليل جديد» لتطبيقه"); break;
     case "prioMode": S.prioMode=b.getAttribute("data-m")==="all"?"all":"focus"; break;
     case "prioGen": prioGen(); return;
     case "prioAdd": S.prio.push({id:uid(),dom:b.getAttribute("data-d"),ind:"",text:"",level:"",just:""}); break;
