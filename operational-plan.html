@@ -195,7 +195,36 @@ details.pcard>*:last-child{margin-bottom:16px;}
 .ckl{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:4px 0;cursor:pointer;}
 .ckl input{width:auto;}
 .check{margin:0;padding-inline-start:4px;list-style:none;}
-@media print{ @page{size:A4 portrait;margin:10mm 11mm;} }
+@media print{ @page{size:A4 landscape;margin:9mm 11mm;} }
+/* ===== هوية وزارة التعليم في الطباعة — دليل هوية وزارة التعليم، الإصدار 1.4 (نوفمبر 2026):
+   الأساسية: كحلي داكن #1D2739، أخضر #4BA46E، أزرق #4D7DB3 — المساندة: تركواز #3CB5B1، ذهبي #BEB39A، رمادي #A8A8A8.
+   الخط: Helvetica Neue W23 for SKY، والبديل المعتمد Arial. ===== */
+#printArea{--form:#1D2739;--moe-navy:#1D2739;--moe-green:#4BA46E;--moe-blue:#4D7DB3;--moe-teal:#3CB5B1;--moe-gold:#BEB39A;--moe-gray:#A8A8A8;
+  font-family:"Helvetica Neue W23 for SKY","Helvetica Neue W23","Helvetica Neue",Arial,sans-serif;color:var(--moe-navy);}
+#printArea .ph{border-bottom:0;padding-bottom:6px;margin-bottom:8px;position:relative;}
+#printArea .ph::after{content:"";position:absolute;inset-inline:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--moe-green) 0 50%,var(--moe-blue) 50% 100%);}
+#printArea .ph .r{color:var(--moe-navy);}
+#printArea .ph .l{color:var(--moe-navy);}
+#printArea .ph .l b{color:var(--moe-green);font-size:10.5pt;}
+#printArea h1{color:var(--moe-navy);font-size:15pt;text-align:right;border-inline-start:6px solid var(--moe-green);padding-inline-start:10px;margin:6px 0 10px;}
+#printArea h2{color:var(--moe-blue);}
+#printArea th{background:var(--moe-navy);color:#fff;border-color:var(--moe-navy);}
+#printArea td{border-color:#9aa4b2;}
+#printArea td.gy{background:#eaf4ee;color:var(--moe-navy);font-weight:800;}
+#printArea td.lbl{background:#e9eff7;color:var(--moe-navy);border-color:#9aa4b2;}
+#printArea table.card4 td.lbl{width:14%;}
+#printArea .pct{color:var(--moe-navy);}
+#printArea .fn{color:var(--moe-blue);}
+#printArea .cover{min-height:150mm;}
+#printArea .cover .t{color:var(--moe-navy);font-size:26pt;line-height:1.6;}
+#printArea .cover .t small{color:var(--moe-green);font-weight:700;}
+#printArea .cover .f{color:var(--moe-navy);}
+#printArea .cover .band{width:120mm;height:5px;margin:4px auto 18px;background:linear-gradient(90deg,var(--moe-green) 0 50%,var(--moe-blue) 50% 100%);}
+#printArea table.swot th.sS{background:var(--moe-green);} #printArea table.swot th.sW{background:var(--moe-blue);}
+#printArea table.swot th.sO{background:var(--moe-teal);} #printArea table.swot th.sT{background:var(--moe-gold);color:var(--moe-navy);}
+#printArea .ptitle th{background:var(--moe-navy);text-align:right;font-size:11pt;border-inline-start:6px solid var(--moe-green);}
+#printArea .ptitle th.dm{background:var(--moe-green);text-align:center;font-size:9.5pt;border-inline-start:0;}
+#printArea .pfoot{margin-top:6px;font-size:8pt;color:var(--moe-gray);text-align:center;border-top:1px solid #d7dde5;padding-top:3px;}
 #printArea table.card4 td{font-size:9.3pt;vertical-align:top;}
 #printArea table.card4 td.lbl{white-space:normal;}
 #printArea table.swot th{color:#fff;}
@@ -324,10 +353,10 @@ const BANK = [
  ["المبادرات","برامج التحسين","","التخطيط للمبادرة واعتمادها؛التوعية من خلال الإعلان في الإذاعة ووسائل التواصل؛متابعة التنفيذ؛قياس أثر المبادرة؛التقييم","جميع الطلاب","المدرسة","نسبة المبادرات المحققة لأثرها","تنفيذ 100% من المبادرات المعتمدة وتحقيق أثر إيجابي في 80% منها","80","pct","up","المعلمون، رائد النشاط","مدير المدرسة، الوكيل، الموجه الطلابي","طرح المبادرات واعتمادها في الأسبوع الثالث من كل فصل، والتنفيذ خلال الفصل، وقياس الأثر في نهايته","فصل دراسي لكل مبادرة","خطة كل مبادرة، صور التنفيذ والإعلان، تقرير قياس الأثر"]
 ];
 const STRAT = {
-  so:{n:"هجومية (S × O)", d:"استثمار نقاط القوة لاغتنام الفرص المتاحة وصناعة منجزات للمدرسة"},
-  wo:{n:"علاجية (W × O)", d:"توظيف الفرص المتاحة لمعالجة نقاط الضعف"},
-  st:{n:"دفاعية (S × T)", d:"استثمار نقاط القوة للحد من أثر التهديدات"},
-  wt:{n:"تحسينية (W × T)", d:"معالجة نقاط الضعف وتقليل أثر التهديدات"}
+  so:{n:"هجومية (⁦S × O⁩)", d:"استثمار نقاط القوة لاغتنام الفرص المتاحة وصناعة منجزات للمدرسة"},
+  wo:{n:"علاجية (⁦W × O⁩)", d:"توظيف الفرص المتاحة لمعالجة نقاط الضعف"},
+  st:{n:"دفاعية (⁦S × T⁩)", d:"استثمار نقاط القوة للحد من أثر التهديدات"},
+  wt:{n:"تحسينية (⁦W × T⁩)", d:"معالجة نقاط الضعف وتقليل أثر التهديدات"}
 };
 const SW_NAMES = {s:"نقاط القوة (S)", w:"نقاط الضعف (W)", o:"الفرص (O)", t:"التهديدات (T)"};
 const GRADES1 = {"ابتدائي":"الصف الأول الابتدائي","متوسط":"الصف الأول المتوسط","ثانوي":"الصف الأول الثانوي"};
@@ -846,7 +875,7 @@ function viewCfg(){
 }
 
 /* ---------- طباعة المرحلة 2 (A4 أفقي) ---------- */
-function landWrap(inner){ return `<div class="pg land">${hdr()}${inner}</div>`; }
+function landWrap(inner){ return `<div class="pg">${hdr()}${inner}${pfoot()}</div>`; }
 function printFollow(list){
   return landWrap(`<h1>متابعة تنفيذ الخطة التشغيلية</h1><table class="it"><thead><tr><th>م</th><th style="width:14%">البرنامج</th><th>المسؤول عن التنفيذ</th><th>الفصل</th><th>التاريخ الفعلي</th><th>حالة التنفيذ</th><th>المستهدفون</th><th>المستفيدون</th><th>المشاركة</th><th style="width:13%">مؤشر الأداء</th><th>المستهدف</th><th>الفعلي</th><th>نسبة التحقق</th><th>مستوى التحقق</th><th>الشواهد</th><th>حالة المراقبة</th></tr></thead><tbody>
     ${list.map(p=>{ const f=fuOf(p), r=calc(p); return `<tr><td class="c">${S.progs.indexOf(p)+1}</td><td><b>${P(p.name)}</b></td><td>${P(p.resp)}</td><td class="c">${P(semOf(p))}</td><td class="c">${P(fmtD(f.act))}</td><td class="c">${P(f.st)}</td><td class="c">${P(f.tgt)}</td><td class="c">${P(f.ben)}</td><td class="c">${pctTxt(r.part)}</td><td>${P(p.kpi)}</td><td class="c">${P(p.tval)}${p.dir==="down"?" (خفض)":""}</td><td class="c">${P(f.actual)}</td><td class="c">${pctTxt(r.P)}</td><td class="c">${P(r.lvl)}</td><td class="c">${P(f.evd)}</td><td class="c">${P(r.mon)}</td></tr>`; }).join("")}</tbody></table>`);
@@ -888,7 +917,7 @@ function checks(){
 function viewPrint(){
   const ppl=people();
   return `<div class="card"><h2>التحقق من اكتمال الخطة</h2><ul class="check">${checks().map(c=>`<li class="${c[0]}">${c[0]==="ok"?"✓":"•"} ${c[1]}</li>`).join("")}</ul></div>
-  <div class="card"><h2>الطباعة (A4)</h2>
+  <div class="card"><h2>الطباعة (A4 أفقي — بهوية وزارة التعليم)</h2>
     <div class="g g2">
       <div><label class="lb">الأجزاء</label>
         <label class="ckl"><input type="checkbox" id="pCover" checked> الغلاف</label>
@@ -897,7 +926,7 @@ function viewPrint(){
         <label class="ckl"><input type="checkbox" id="pSum" checked> جدول ملخص البرامج</label>
         <label class="ckl"><input type="checkbox" id="pCards" checked> بطاقات البرامج (الخطة الكاملة)</label>
         <label class="ckl"><input type="checkbox" id="pSign" checked> الاعتماد</label>
-        <label class="lb" style="margin-top:10px">المتابعة والتقييم (A4 أفقي)</label>
+        <label class="lb" style="margin-top:10px">المتابعة والتقييم</label>
         <label class="ckl"><input type="checkbox" id="pFu"> تقرير متابعة التنفيذ</label>
         <label class="ckl"><input type="checkbox" id="pEv"> تقييم البرامج</label>
         <label class="ckl"><input type="checkbox" id="pDash"> لوحة المؤشرات</label>
@@ -916,22 +945,23 @@ function hdr(){
   if(s.admin) ls.push(s.admin); (s.hdr||"").split("\n").map(x=>x.trim()).filter(Boolean).forEach(x=>ls.push(x)); if(s.name) ls.push(s.name);
   return `<div class="ph"><div class="r">${ls.map(esc).join("<br>")}</div><div class="m"><img src="${LOGO}" alt="وزارة التعليم"></div><div class="l"><b>الخطة التشغيلية للبرامج</b><br>العام الدراسي: ${P(s.year)}هـ</div></div>`;
 }
-function pageWrap(inner){ return `<div class="pg">${hdr()}${inner}</div>`; }
+function pfoot(){ return `<div class="pfoot">${P(S.school.name)}${S.school.name?" — ":""}الخطة التشغيلية للبرامج ${P(S.school.year)}هـ</div>`; }
+function pageWrap(inner){ return `<div class="pg">${hdr()}${inner}${pfoot()}</div>`; }
 function filtered(){
   const who=(document.getElementById("pWho")||{}).value||"", dom=(document.getElementById("pDom")||{}).value||"";
   return {who,dom,list:S.progs.filter(p=>(!dom||p.dom===dom)&&(!who||parts(p.resp+"،"+p.sup).some(x=>x.replace(/^[-–\s]+|[-–\s]+$/g,"")===who)))};
 }
 function printCover(f){
   const s=S.school;
-  return pageWrap(`<div class="cover"><div class="t">الخطة التشغيلية للبرامج<br><small style="font-size:14pt">البرامج ومؤشرات الأداء</small></div>
+  return pageWrap(`<div class="cover"><div class="t">الخطة التشغيلية للبرامج<br><small style="font-size:15pt">البرامج ومؤشرات الأداء</small></div><div class="band"></div>
     <div class="f">${P(s.name)}</div><div class="f">العام الدراسي: ${P(s.year)}هـ</div>${f.who||f.dom?`<div class="f" style="color:#1f6fd1">برامج: ${P(f.who||f.dom)}</div>`:""}</div>`);
 }
 function printAnalysis(){
   const L=k=>S.an[k].length?`<ul class="b">${S.an[k].map(x=>`<li>${P(x.t)}</li>`).join("")}</ul>`:"";
   let h=`<h1>تحليل واقع المدرسة (SWOT)</h1>${S.an.src?`<p style="margin:0 0 6px"><b>مصادر التحليل:</b> ${P(S.an.src)}</p>`:""}
-    <table class="swot"><tr><th style="width:50%;background:#2e9a48">نقاط القوة (S)</th><th style="background:#2f7fbf">نقاط الضعف (W)</th></tr>
+    <table class="swot"><tr><th class="sS" style="width:50%">نقاط القوة (S)</th><th class="sW">نقاط الضعف (W)</th></tr>
     <tr><td>${L("s")}</td><td>${L("w")}</td></tr>
-    <tr><th style="background:#c99a1d">الفرص (O)</th><th style="background:#c0392b">التهديدات (T)</th></tr>
+    <tr><th class="sO">الفرص (O)</th><th class="sT">التهديدات (T)</th></tr>
     <tr><td>${L("o")}</td><td>${L("t")}</td></tr></table>`;
   if(S.base.length) h+=`<h2>مؤشرات خط الأساس</h2><table><thead><tr><th>المؤشر</th><th style="width:24%">القيمة</th><th style="width:26%">المصدر</th></tr></thead><tbody>${S.base.map(b=>`<tr><td>${P(b.k)}</td><td class="c">${P(b.v)}</td><td class="c">${P(b.src)}</td></tr>`).join("")}</tbody></table>`;
   return pageWrap(h);
@@ -948,8 +978,8 @@ function printSum(list){
 function printCard(p){
   const n=S.progs.indexOf(p)+1, acts=lines(p.acts), comps=parts(p.comps), sw=swLabel(p), st=stratOf(p), e=p.ind?ETEC.find(x=>x[0]===p.ind):null;
   const row=(a,b,c,d)=>c!==undefined?`<tr><td class="lbl">${a}</td><td>${b}</td><td class="lbl">${c}</td><td>${d}</td></tr>`:`<tr><td class="lbl">${a}</td><td colspan="3">${b}</td></tr>`;
-  return `<div class="avoid" style="margin-bottom:8px"><table><tr><th style="text-align:right;font-size:11pt">(${n}) ${P(p.name)}</th><th style="width:30%">${P(p.dom)} │ ${n} من ${S.progs.length}</th></tr></table>
-    <table class="card4"><colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>
+  return `<div class="avoid" style="margin-bottom:8px"><table class="ptitle"><tr><th>(${n}) ${P(p.name)}</th><th class="dm" style="width:24%">${P(p.dom)} │ ${n} من ${S.progs.length}</th></tr></table>
+    <table class="card4"><colgroup><col style="width:14%"><col style="width:36%"><col style="width:14%"><col style="width:36%"></colgroup>
     ${row("إجراءات التنفيذ",acts.length?acts.map((a,i)=>`${i+1}- ${P(a)}`).join("<br>"):"")}
     ${comps.length?row("مكونات البرنامج",P(comps.join("، "))):""}
     ${sw?row("الارتباط بتحليل الواقع",P(sw)+(st?` — <b>${P(STRAT[st].n)}</b>`:"")):""}
@@ -962,7 +992,7 @@ function printCard(p){
     ${row("الميزانية التقديرية / مصدر التمويل",P(p.budget),"شواهد التنفيذ",P(p.ev))}
     </table></div>`;
 }
-function printCards(list){ return list.length?`<div class="pg">${hdr()}<h1>بطاقات البرامج</h1>${list.map(printCard).join("")}</div>`:""; }
+function printCards(list){ return list.length?`<div class="pg">${hdr()}<h1>بطاقات البرامج</h1>${list.map(printCard).join("")}${pfoot()}</div>`:""; }
 function printSign(){
   const s=S.school;
   return pageWrap(`<h1>اعتماد الخطة</h1><table style="margin-top:14mm"><tr><th style="width:50%">مقدم خدمة دعم التميز المدرسي</th><th>${girls()?"مديرة المدرسة":"مدير المدرسة"}</th></tr>
