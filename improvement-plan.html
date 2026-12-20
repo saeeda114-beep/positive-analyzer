@@ -1057,7 +1057,7 @@ function viewPriorities(){
   let h=`<div class="card"><h2>7- أولويات التحسين في مجالات الممارسات الإشرافية بناء على نقاط الضعف</h2>
     <div class="note"><b>يحدد مستوى الأولويات حسب المعايير التالية</b> (المعايير مقترحة ويمكن إضافة معايير أخرى):<ol style="margin:4px 0 0">${PRIO_CRITERIA.map(c=>`<li>${c}</li>`).join("")}</ol></div>
     <div class="modes">
-      <button class="mode${S.prioMode==="focus"?" on":""}" data-act="prioMode" data-m="focus"><b>خطة مركّزة (مُوصى بها)</b><span>أولوية واحدة لكل نقطة ضعف في التحليل الرباعي (${S.swot.w.length||"4–5"} أولويات).</span></button>
+      <button class="mode${S.prioMode==="focus"?" on":""}" data-act="prioMode" data-m="focus"><b>خطة مركّزة (مُوصى بها)</b><span>أولوية لكل نقطة ضعف في التحليل الرباعي، وتُستكمل بقية المجالات بأولوية واحدة لكل مجال حتى يرتبط كل مؤشر ضعيف بإجراء.</span></button>
       <button class="mode${S.prioMode==="all"?" on":""}" data-act="prioMode" data-m="all"><b>خطة شاملة</b><span>أولوية لكل مؤشر ضعيف في التقرير، ولكل مجال أولوية واحدة على الأقل.</span></button></div>
     <div class="row"><button class="btn gold" data-act="prioGen">✓ ${S.prioMode==="focus"?"أنشئ الأولويات من نقاط الضعف":"توليد الأولويات المقترحة"}</button>
       ${S.prio.length?`<span class="hint" style="margin:0">الأولويات الحالية: ${S.prio.length}</span>`:""}</div></div>`;
@@ -1069,7 +1069,7 @@ function viewPriorities(){
     if(!rows.length) h+=`<p class="hint" style="margin-top:10px">لا توجد أولويات في هذا المجال.</p>`;
     rows.forEach(p=>{ const i=S.prio.indexOf(p);
       h+=`<div class="pitem" style="margin-top:10px"><div class="g" style="grid-template-columns:1fr 140px auto;align-items:end">
-        ${field(`أولوية التحسين${p.opp?' <span class="tag opp">فرصة تحسين</span>':""}`,inp(`prio.${i}.text`))}
+        ${field(`أولوية التحسين${p.opp?' <span class="tag opp">فرصة تحسين</span>':""}${p.comp&&!p.opp?' <span class="tag">مكمّلة للمجال</span>':""}`,inp(`prio.${i}.text`))}
         ${field("مستوى الأولوية",sel(`prio.${i}.level`,PRIO_LEVELS))}
         <button class="btn danger" data-act="prioDel" data-i="${i}">حذف</button></div>
         <div style="margin-top:8px">${field("المبررات",ta(`prio.${i}.just`))}</div></div>`;
@@ -1117,11 +1117,40 @@ function prioGenFocus(){
       if(/d/.test(w.m.src||"")) just+=" ويؤكد ذلك ما رصده فريق التحليل في وصف واقع المدرسة.";
     } else just=`${/a/.test(w.m.src||"")?"تُظهر بيانات المدرسة":"رصد فريق التحليل في وصف واقع المدرسة"}: ${w.t.replace(/[.\s]+$/,"")}، ويرتبط بالمؤشر (${dispCode(prim)}) الخاص بـ(${it.text}).`;
     const level=p!==null?suggestLevel(p,it.dom,false):(n<2?"عال":"متوسط");
-    S.prio.push({id:uid(), dom:it.dom, ind:prim, opp:false, text:title, level, just}); added++;
+    S.prio.push({id:uid(), dom:it.dom, ind:prim, rel:ids.slice(), opp:false, text:title, level, just}); added++;
   });
+  const compN = added ? completeFocus() : 0;
   PRIO_ORDER.forEach(did=>{ const rs=S.prio.filter(x=>x.dom===did && x.level); if(rs.length && !S.domLevel[did]) S.domLevel[did]=rs.reduce((a,x)=>RANK[x.level]>RANK[a]?x.level:a,"منخفض"); });
   save(); render();
-  toast(added?`أُنشئت ${added} أولويات من نقاط الضعف${skipped?` (${skipped} بند مكتوب يدويًا بلا مؤشر لم يُحوّل)`:""} — التالي: استمارة (1)`:"لم تُنشأ أولويات: نقاط الضعف الحالية غير مرتبطة بمؤشرات. أعد إنشاء التحليل الرباعي.");
+  toast(added?`أُنشئت ${added} أولويات من نقاط الضعف${compN?`، و${compN} لاستكمال المجالات`:""}${skipped?` (${skipped} بند مكتوب يدويًا بلا مؤشر لم يُحوّل)`:""} — التالي: استمارة (1)`:"لم تُنشأ أولويات: نقاط الضعف الحالية غير مرتبطة بمؤشرات. أعد إنشاء التحليل الرباعي.");
+}
+/* استكمال الخطة المركّزة:
+   1) كل مؤشر بمستوى أقل من التقدم لم تشمله نقاط الضعف يُلحق بأولوية المجال نفسه (متطلب الهيئة: ارتباط كل مؤشر ضعيف بإجراء)،
+      وإن لم يكن في مجاله أولوية تُنشأ له أولوية واحدة «مكمّلة للمجال» تجمع مؤشرات ذلك المجال.
+   2) المجال الخالي من الأولويات يُقترح له أدنى مؤشراته «فرصة تحسين» حتى تكتمل جداول النموذج الإشرافي. */
+function completeFocus(){
+  const covered=new Set([].concat(...S.prio.map(p=>(p.rel&&p.rel.length)?p.rel:[p.ind]).filter(Boolean)));
+  const weak=[], seen={};
+  myItems().forEach(x=>{ if(seen[x.id]) return; seen[x.id]=1; const p=num(S.ind[x.id]); if(p!==null&&p>=0&&p<75&&!covered.has(x.id)) weak.push({id:x.id,dom:x.dom,text:x.text,p}); });
+  const extra={}, newBy={}; let n=0;
+  weak.forEach(x=>{ const host=S.prio.find(p=>p.dom===x.dom && !p.opp); if(host){ (extra[host.id]=extra[host.id]||[]).push(x); host.rel=(host.rel&&host.rel.length?host.rel:[host.ind]).concat(x.id); } else (newBy[x.dom]=newBy[x.dom]||[]).push(x); });
+  for(const hid in extra){ const h=S.prio.find(p=>p.id===hid); h.just+=` كما تشمل إجراءات هذه الأولوية معالجة المؤشرات: ${extra[hid].map(x=>`(${dispCode(x.id)}) ${fmt(x.p)}%`).join("، ")}.`; }
+  PRIO_ORDER.forEach(did=>{
+    const g=(newBy[did]||[]).sort((a,b)=>a.p-b.p);
+    if(g.length){
+      const m=g[0]; let just=justText(dispCode(m.id),m.text,m.p,false);
+      if(g.length>1) just+=` كما تشمل المعالجة المؤشرات: ${g.slice(1).map(x=>`(${dispCode(x.id)}) ${fmt(x.p)}%`).join("، ")}.`;
+      S.prio.push({id:uid(), dom:did, ind:m.id, rel:g.map(x=>x.id), opp:false, comp:true, text:m.text, level:suggestLevel(m.p,did,false), just}); n++; return;
+    }
+    if(S.prio.some(p=>p.dom===did)) return;
+    const d=domById(did), cand=[];
+    d.groups.forEach(gr=>gr.items.forEach(it=>{ const id=it[2]||it[0], p=num(S.ind[id]); if(applies(id) && p!==null && p>=0 && p<100) cand.push({id,text:it[1],p}); }));
+    EXTRA.filter(x=>x.dom===did).forEach(x=>{ const p=num(S.ind[x.id]); if(p!==null&&p>=0&&p<100) cand.push({id:x.id,text:x.text,p}); });
+    const low=cand.sort((a,b)=>a.p-b.p)[0]; if(!low) return;
+    const op=low.p>=75;
+    S.prio.push({id:uid(), dom:did, ind:low.id, rel:[low.id], opp:op, comp:true, text:low.text, level:op?"منخفض":suggestLevel(low.p,did,false), just:justText(dispCode(low.id),low.text,low.p,op)}); n++;
+  });
+  return n;
 }
 function prioGen(){
   if(S.prioMode==="focus"){ prioGenFocus(); return; }
@@ -1202,7 +1231,7 @@ function libRow(p){
   const L=libFor(p.ind,p.dom), pv=num(S.ind[p.ind]), Sx=supportText();
   const lv=level(pv);
   const tgtLv = p.opp ? "90% فأكثر (مستوى التميز)" : "75% فأكثر (مستوى التقدم)";
-  const need = `${p.opp?"فرصة: الارتقاء بـ":""}${p.opp?L[0]:L[1]}${pv!==null?`، إذ سجل المؤشر (${dispCode(p.ind)}) نسبة ${fmt(pv)}% (${LV_NAME[lv]})`:""}. المستهدف: ${L[2]}، ورفع نسبة المؤشر إلى ${tgtLv} في التقويم القادم.`;
+  const need = `${p.opp?"فرصة: الارتقاء بـ":""}${p.opp?L[0]:L[1]}${pv!==null?`، إذ سجل المؤشر (${dispCode(p.ind)}) نسبة ${fmt(pv)}% (${LV_NAME[lv]})`:""}. المستهدف: ${L[2]}، ورفع نسبة المؤشر إلى ${tgtLv} في التقويم القادم.${(()=>{ const ex=(p.rel||[]).filter(id=>id!==p.ind); return ex.length?` وتشمل المعالجة المؤشرات المرتبطة: ${ex.map(id=>`(${dispCode(id)})`).join("، ")}.`:""; })()}`;
   const act=tailorSteps(L[3],pv,p.opp), N=weeksN();
   return {id:uid(), fromPrio:p.id, ind:p.ind, src:"lib", dom:domName(p.dom), el:L[0], need, act, meth:L[4]+".", dur:N?durText(act,N):L[5]+".", resp:L[6].replace("{S}",Sx)};
 }
@@ -1391,6 +1420,8 @@ function checks(){
 }
 function weakUncovered(){
   const linked=new Set(S.plan.rows.map(rowInd).filter(Boolean));
+  /* مؤشرات الأولوية المرتبطة (الخطة المركّزة) مشمولة بإجراء الأولوية نفسها */
+  S.plan.rows.forEach(r=>{ const p=r.fromPrio&&S.prio.find(x=>x.id===r.fromPrio); if(p&&Array.isArray(p.rel)) p.rel.forEach(id=>linked.add(id)); });
   const seen={};
   return myItems().filter(x=>{ if(seen[x.id]) return false; seen[x.id]=1; const p=num(S.ind[x.id]); return p!==null&&p>=0&&p<75&&!linked.has(x.id); });
 }
