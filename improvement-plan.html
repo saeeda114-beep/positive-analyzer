@@ -93,6 +93,23 @@ textarea{min-height:70px;resize:vertical;line-height:1.7;}
 .chip{background:#f1f6f8;border:1px dashed #b9cbd4;border-radius:16px;padding:3px 10px;font-size:12px;cursor:pointer;text-align:right;}
 .chip:hover{background:#e3eff3;}
 .pitem{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fbfdfd;}
+/* وصف المدرسة والتحليل الرباعي */
+.opts{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px;}
+.opt{background:#fff;border:1.5px solid #cfd9de;border-radius:20px;padding:5px 13px;font-size:13px;font-weight:700;color:var(--navy-800);cursor:pointer;text-align:right;}
+.opt:hover{border-color:var(--teal-500);}
+.opt.on{background:var(--teal-600);border-color:var(--teal-600);color:#fff;}
+.facts{margin:0;padding-inline-start:20px;font-size:13.5px;}
+.facts li{margin-bottom:3px;}
+.srcs{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;}
+.src{font-size:10.5px;font-weight:800;border-radius:6px;padding:0 6px;background:#eef3f5;color:var(--muted);}
+.src.r{background:#e7f0fb;color:#1f5fa8;} .src.d{background:#e8f3ef;color:#13704b;} .src.a{background:#f6efe1;color:#7a5a12;}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+@media(max-width:600px){.modes{grid-template-columns:1fr;}}
+.mode{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:right;font-family:inherit;}
+.mode b{display:block;font-size:14.5px;color:var(--navy-800);}
+.mode span{font-size:12.5px;color:var(--muted);}
+.mode.on{border-color:var(--teal-600);background:#eef7f8;}
+.mode.on b::before{content:"✓ ";color:var(--teal-600);}
 .check li{margin-bottom:4px;}
 .ok{color:#13824a;font-weight:800;} .no{color:var(--rd);font-weight:800;}
 .hidden{display:none !important;}
@@ -484,7 +501,9 @@ function blank(){
     nafs:{vals:{}}, sec:{},
     ind:{},
     swot:{s:[],w:[],o:[],t:[]},
-    prio:[], domLevel:{},
+    swotMeta:{s:[],w:[],o:[],t:[]},
+    desc:{env:[],near:[],chal:[],res:[],dir:[],notes:{},density:"30"},
+    prio:[], domLevel:{}, prioMode:"focus",
     team:[],
     plan:{rows:[], recs:""},
     exec:[],
@@ -496,6 +515,10 @@ function load(){
   let d=null; try{ d=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){ d=null; }
   const b=blank();
   if(!d||typeof d!=="object") return b;
+  /* بيانات سابقة لإضافة «وصف المدرسة»: تُزاح الخطوة المحفوظة خطوة واحدة، ومن لديه أولويات محفوظة يبقى على «الخطة الشاملة» */
+  const preDesc = (d.desc===undefined);
+  if(d.prioMode!=="focus" && d.prioMode!=="all") d.prioMode = (Array.isArray(d.prio) && d.prio.length) ? "all" : "focus";
+  if(preDesc && d.step>=4) d.step = d.step+1;
   /* دمج آمن مع البيانات السابقة: أي حقل ناقص يأخذ قيمته الافتراضية */
   for(const k in b){ if(d[k]===undefined||d[k]===null) d[k]=b[k]; }
   for(const k in b.school){ if(d.school[k]===undefined) d.school[k]=b.school[k]; }
@@ -513,7 +536,13 @@ function load(){
   /* توحيد مسمى «عال» كما في النموذج */
   d.prio.forEach(p=>{ if(p.level==="عالٍ") p.level="عال"; });
   for(const k in d.domLevel){ if(d.domLevel[k]==="عالٍ") d.domLevel[k]="عال"; }
-  if(!(d.step>=0 && d.step<9)) d.step=0;
+  if(!d.desc||typeof d.desc!=="object") d.desc=b.desc;
+  ["env","near","chal","res","dir"].forEach(g=>{ if(!Array.isArray(d.desc[g])) d.desc[g]=[]; });
+  if(!d.desc.notes||typeof d.desc.notes!=="object") d.desc.notes={};
+  if(d.desc.density===undefined||d.desc.density===null) d.desc.density="30";
+  if(!d.swotMeta||typeof d.swotMeta!=="object") d.swotMeta={};
+  for(const k of ["s","w","o","t"]){ if(!Array.isArray(d.swotMeta[k])) d.swotMeta[k]=[]; while(d.swotMeta[k].length<d.swot[k].length) d.swotMeta[k].push({}); d.swotMeta[k].length=d.swot[k].length; }
+  if(!(d.step>=0 && d.step<10)) d.step=0;
   return d;
 }
 let S = load();
@@ -643,6 +672,7 @@ const STEPS = [
   {t:"الإحصائيات", r:viewStats},
   {t:"التقويم المدرسي ونافس", r:viewResults},
   {t:"تحليل المؤشرات", r:viewIndicators},
+  {t:"وصف المدرسة", r:viewDesc},
   {t:"التحليل الرباعي", r:viewSwot},
   {t:"الأولويات والفريق", r:viewPriorities},
   {t:"استمارة (1) بناء الخطة", r:viewPlan},
@@ -655,10 +685,11 @@ function stepDone(i){
     case 1: return Object.values(S.staff).some(v=>v!=="" && v!=null);
     case 2: return EVAL_ROWS.some(r=>pctOk(S.evalVals[r[0]]));
     case 3: return Object.values(S.ind).some(pctOk);
-    case 4: return S.swot.s.length+S.swot.w.length>0;
-    case 5: return S.prio.length>0;
-    case 6: return S.plan.rows.length>0;
-    case 7: return S.exec.length>0;
+    case 4: return DESC.some(g=>(S.desc[g.g]||[]).length>0);
+    case 5: return S.swot.s.length+S.swot.w.length>0;
+    case 6: return S.prio.length>0;
+    case 7: return S.plan.rows.length>0;
+    case 8: return S.exec.length>0;
     default: return false;
   }
 }
@@ -791,37 +822,222 @@ function indSummary(){
   return `<div class="row"><span class="lv na" style="background:#5c7180">مؤشرات مُدخلة: ${it.length}</span><span class="lv ex">نقاط قوة: ${st}</span><span class="lv st">نقاط ضعف: ${it.length-st}</span></div>`;
 }
 
-/* ===================== 5) التحليل الرباعي ===================== */
+/* ===================== 5) وصف المدرسة ===================== */
+/* محاور التحليل: تجمع مؤشرات الأداة المتقاربة في بند واحد حتى يخرج التحليل في 4–5 بنود مركّزة لكل قسم */
+const THEMES = [
+ {k:"plan",   ids:["E:1-1-1-1","E:1-1-1-2","E:1-4-1-4"], w:"ضعف التخطيط المدرسي ومتابعة تنفيذ الخطط وقياس أثرها", s:"جودة التخطيط المدرسي ومتابعة تنفيذ الخطط"},
+ {k:"values", ids:["1-2-1-1","1-2-1-2","3-2-1-1","3-2-1-7"], w:"الحاجة إلى تعزيز القيم والهوية الوطنية وأخلاقيات المهنة", s:"رسوخ القيم الإسلامية والهوية الوطنية في المجتمع المدرسي"},
+ {k:"disc",   ids:["1-2-1-3","1-2-1-4","3-2-1-5","E:1-2-1-3"], w:"ضعف الانضباط المدرسي والالتزام بقواعد السلوك والمواظبة", s:"الانضباط المدرسي والالتزام بقواعد السلوك والمواظبة لدى {st}"},
+ {k:"family", ids:["1-3-1-1","1-3-1-2","1-3-1-3"], w:"محدودية الشراكة مع الأسرة والمجتمع ومشاركتهما في تعلم {st}", s:"شراكة فاعلة مع الأسرة والمجتمع"},
+ {k:"prof",   ids:["1-4-1-4","1-4-1-5","1-4-1-6"], w:"الحاجة إلى تطوير مهني موجّه بنتائج التقويم وتفعيل التقويم الذاتي", s:"دعم التطوير المهني للمنسوبين وتطبيق التقويم الذاتي"},
+ {k:"diff",   teach:1, ids:["2-1-1-1","2-1-1-3"], w:"ضعف مراعاة الفروق الفردية وتنوع استراتيجيات التدريس", s:"تنوع استراتيجيات التدريس ومراعاة الفروق الفردية"},
+ {k:"curr",   teach:1, ids:["2-1-1-2","2-1-1-5"], w:"تفاوت تنفيذ المناهج وضعف ربط التعلم بحياة {st}", s:"تنفيذ المناهج وفق الخطة الدراسية وربط التعلم بالحياة"},
+ {k:"digital",teach:1, ids:["2-1-1-4","E:2-1-1-9"], w:"ضعف توظيف التقنية والتعلم الإلكتروني وتنمية المهارات الرقمية", s:"توظيف فاعل للتقنية والتعلم الإلكتروني"},
+ {k:"basic",  teach:1, ids:["2-1-1-6"], w:"ضعف المهارات القرائية والعددية الأساسية لدى فئة من {st}", s:"تمكّن {st} من المهارات القرائية والعددية الأساسية"},
+ {k:"think",  teach:1, ids:["2-1-1-7","3-2-1-6"], w:"ضعف مهارات التفكير العليا والتعلم الذاتي", s:"تنمية مهارات التفكير والبحث والتعلم الذاتي"},
+ {k:"motiv",  teach:1, ids:["2-1-1-8","2-1-1-9","3-2-1-2"], w:"تدني دافعية {st} للتعلم وضعف المهارات العاطفية والاجتماعية", s:"دافعية {st} للتعلم واتجاهاتهم الإيجابية"},
+ {k:"assess", teach:1, ids:["2-2-1-1","2-2-1-2","2-2-1-3","2-2-1-4"], w:"ضعف تنوع أدوات التقويم وتوظيف نتائجه والتغذية الراجعة", s:"تنوع أدوات التقويم وتوظيف نتائجه في التحسين"},
+ {k:"nafs",   teach:1, ids:["3-1-1-1","3-1-1-2","3-1-1-3","3-1-1-4","3-1-1-5","3-1-1-6","SEC-T","SEC-Q"], w:"انخفاض نتائج {st} في الاختبارات الوطنية", s:"نتائج متقدمة في الاختبارات الوطنية", wSec:"انخفاض نتائج {st} في اختبارَي القدرات العامة والتحصيلي", sSec:"نتائج متقدمة في اختبارَي القدرات العامة والتحصيلي"},
+ {k:"health", ids:["3-2-1-3","3-2-1-4"], w:"ضعف الممارسات الصحية والمشاركة المجتمعية والتطوعية لدى {st}", s:"مشاركة {st} في البرامج الصحية والأعمال التطوعية"},
+ {k:"enrich", ids:["1-2-1-5"], w:"محدودية البرامج الإثرائية ورعاية المواهب", s:"برامج إثرائية ورعاية فاعلة للمواهب"},
+ {k:"build",  ids:["E:4-1-1-1","E:4-1-1-2","E:4-1-1-3","E:4-2-1-1","E:4-2-1-2","E:4-2-1-3"], w:"قصور في ملاءمة المبنى والمرافق أو صيانتها ومتطلبات الأمن والسلامة", s:"ملاءمة المبنى والمرافق وتوفر متطلبات الأمن والسلامة"}
+];
+/* خيارات الوصف الموجّه: [المفتاح، النص المختصر، المؤشرات المرتبطة، صياغة البند في التحليل الرباعي] */
+const DESC = [
+ {g:"env", q:"t", t:"البيئة المحيطة بالمدرسة", hint:"عوامل خارجية تؤثر سلبًا، وتظهر في «التهديدات».", opts:[
+  ["econ","انخفاض المستوى الاقتصادي لعدد من الأسر",["2-1-1-9","1-3-1-2"],"انخفاض المستوى الاقتصادي والاجتماعي لعدد من الأسر بما يؤثر على متابعة {st} وتوفر متطلبات تعلمهم"],
+  ["busy","انشغال أولياء الأمور وضعف متابعتهم",["1-3-1-2"],"انشغال عدد من أولياء الأمور وضعف متابعتهم {ch} وتواصلهم مع المدرسة"],
+  ["far","بُعد سكن الطلاب أو نقص النقل المدرسي",["1-2-1-3","3-2-1-5"],"بُعد سكن عدد من {st} عن المدرسة ونقص النقل المدرسي بما يؤثر على الحضور والتأخر الصباحي"],
+  ["devices","انتشار الأجهزة والألعاب الإلكترونية",["2-1-1-9","3-2-1-3"],"انتشار الأجهزة الذكية والألعاب الإلكترونية بين {st} وأثرها على التركيز والنوم والتحصيل"],
+  ["road","موقع المدرسة على طريق مزدحم",["E:4-2-1-1"],"وقوع المدرسة على طريق مزدحم بما يتطلب إجراءات إضافية لسلامة {st} عند الدخول والخروج"]]},
+ {g:"near", q:"o", t:"الجهات القريبة من المدرسة", hint:"جهات يمكن الشراكة معها، وتظهر في «الفرص».", opts:[
+  ["health","مركز صحي أو مستشفى",["3-2-1-3","1-3-1-3"],"قرب مركز صحي أو مستشفى يمكن الشراكة معه في برامج التوعية الصحية"],
+  ["charity","جمعية أهلية أو خيرية",["1-3-1-3","3-2-1-4"],"وجود جمعيات أهلية وخيرية يمكن الشراكة معها في دعم الأسر المحتاجة وإتاحة فرص التطوع"],
+  ["club","نادٍ رياضي أو مركز حي",["1-2-1-5","3-2-1-3"],"وجود نادٍ رياضي أو مركز حي يمكن الاستفادة منه في الأنشطة ورعاية المواهب"],
+  ["univ","جامعة أو كلية",["1-4-1-5","2-1-1-7"],"قرب جامعة أو كلية يمكن الإفادة منها في التطوير المهني وبرامج الإثراء والبحث"],
+  ["company","شركات ومصانع",["1-3-1-3","1-2-1-5"],"وجود شركات ومصانع في المحيط يمكن عقد شراكات معها لدعم البرامج والتوعية المهنية"],
+  ["quran","جمعية تحفيظ القرآن الكريم",["1-2-1-1","3-2-1-1"],"وجود جمعية لتحفيظ القرآن الكريم يمكن الشراكة معها في تعزيز القيم"],
+  ["schools","مدارس متميزة قريبة",["1-4-1-5","2-1-1-3"],"قرب مدارس متميزة يمكن تبادل الزيارات ونقل الخبرات معها"],
+  ["library","مكتبة عامة أو مركز ثقافي",["2-1-1-6","2-1-1-7"],"وجود مكتبة عامة أو مركز ثقافي يمكن الإفادة منه في تنمية القراءة والبحث"]]},
+ {g:"chal", q:"w", t:"التحديات كما يراها فريق التحليل", hint:"تؤكد نقاط الضعف في التقرير وترفع أولويتها، وتظهر في «نقاط الضعف».", opts:[
+  ["absent","غياب متكرر",["1-2-1-3","3-2-1-5"],"ارتفاع الغياب المتكرر لدى عدد من {st}"],
+  ["late","تأخر صباحي",["1-2-1-3","3-2-1-5"],"تكرار التأخر الصباحي لدى عدد من {st}"],
+  ["behav","مخالفات سلوكية أو تنمر",["1-2-1-4","3-2-1-5","E:1-2-1-3"],"وجود مخالفات سلوكية وحالات تنمر تتطلب برامج وقائية وعلاجية"],
+  ["read","ضعف قرائي وكتابي",["2-1-1-6","3-1-1-1"],"ضعف المهارات القرائية والكتابية لدى فئة من {st}"],
+  ["math","ضعف في المهارات العددية",["2-1-1-6","3-1-1-2"],"ضعف المهارات العددية والرياضية لدى فئة من {st}"],
+  ["motiv","تدني الدافعية والمشاركة",["2-1-1-9"],"تدني دافعية {st} للتعلم وضعف المشاركة الصفية"],
+  ["levels","تفاوت كبير في مستويات الطلاب",["2-1-1-1","2-1-1-3"],"تفاوت كبير في مستويات {st} ووجود فئة متأخرة دراسيًا"],
+  ["assess","ضعف التقويم والتغذية الراجعة",["2-2-1-1","2-2-1-4"],"اعتماد التقويم على الاختبارات وضعف التغذية الراجعة"],
+  ["tech","قلة توظيف التقنية أو ضعف الشبكة",["2-1-1-4"],"قلة توظيف التقنية في التدريس وضعف الشبكة أو التجهيزات"],
+  ["family","ضعف تواصل الأسر وحضورها",["1-3-1-2"],"ضعف تواصل الأسر مع المدرسة وحضورها للقاءات والبرامج"],
+  ["acts","ضعف الأنشطة الطلابية",["1-2-1-5","3-2-1-4"],"محدودية الأنشطة الطلابية والبرامج الإثرائية"],
+  ["newT","معلمون جدد أو كثرة النقل",["1-4-1-5"],"وجود {tc} جدد أو كثرة النقل مما يتطلب برامج تهيئة وتطوير مهني"],
+  ["maint","ضعف الصيانة أو النظافة",["E:4-2-1-2","E:4-2-1-3"],"ضعف مستوى الصيانة أو النظافة في بعض مرافق المدرسة"]]},
+ {g:"res", q:"s", t:"الموارد ونقاط التميز", hint:"تظهر في «نقاط القوة». اكتب اسم البرامج الناجحة في الملاحظة لتُضاف للبند.", opts:[
+  ["starT","معلمون متميزون",["2-1-1-3","1-4-1-5"],"وجود كفاءات تعليمية متميزة يمكن الإفادة من خبراتها في نقل الممارسات المتميزة"],
+  ["stable","استقرار الكادر",["1-4-1-5"],"استقرار الكادر التعليمي والإداري"],
+  ["labs","معامل ومصادر تعلم مجهزة",["2-1-1-5","E:4-1-1-2"],"توفر معامل ومصادر تعلم مجهزة تدعم التعلم التطبيقي"],
+  ["sport","ملعب أو صالة رياضية",["3-2-1-3","1-2-1-5"],"توفر ملعب أو صالة رياضية تدعم النشاط البدني والأنشطة"],
+  ["techOk","تجهيزات تقنية جيدة",["2-1-1-4"],"توفر تجهيزات تقنية وشبكة جيدة تدعم التعلم الإلكتروني"],
+  ["partners","شراكات قائمة",["1-3-1-3"],"وجود شراكات مجتمعية قائمة وفاعلة"],
+  ["parents","تعاون أولياء الأمور",["1-3-1-2"],"تعاون أولياء الأمور وتفاعلهم مع المدرسة"],
+  ["discOk","انضباط طلابي جيد",["3-2-1-5","1-2-1-3"],"الانضباط والالتزام بقواعد السلوك والمواظبة لدى {st}"],
+  ["progs","برامج أو مبادرات ناجحة",[],"وجود برامج ومبادرات ناجحة في المدرسة"]]},
+ {g:"dir", q:"", max:3, t:"توجهات الإدارة لهذا العام", hint:"اختر 3 كحد أقصى، وترفع أولوية البنود المرتبطة بها.", opts:[
+  ["nafs","رفع نتائج الاختبارات الوطنية",["3-1-1-1","3-1-1-2","3-1-1-3","3-1-1-4","3-1-1-5","3-1-1-6","SEC-T","SEC-Q","2-1-1-6"]],
+  ["absence","خفض الغياب",["1-2-1-3","3-2-1-5"]],
+  ["literacy","القراءة والكتابة",["2-1-1-6","3-1-1-1"]],
+  ["digital","التحول الرقمي",["2-1-1-4","E:2-1-1-9"]],
+  ["family","الشراكة الأسرية",["1-3-1-2","1-3-1-1"]],
+  ["gifted","رعاية الموهوبين",["1-2-1-5","2-1-1-1"]],
+  ["env","تحسين بيئة المدرسة",["E:4-1-1-1","E:4-1-1-2","E:4-1-1-3","E:4-2-1-1","E:4-2-1-2","E:4-2-1-3"]]]}
+];
+const SWOT_MAX=5;
+function gfill(t){
+  const girls=S.school.gender==="بنات";
+  return String(t).replace(/\{st\}/g,girls?"الطالبات":"الطلاب").replace(/\{tc\}/g,girls?"معلمات":"معلمين").replace(/\{ch\}/g,girls?"لبناتهم":"لأبنائهم");
+}
+function descGroup(g){ return DESC.find(x=>x.g===g); }
+function descSel(g){ const G=descGroup(g); const on=S.desc[g]||[]; return G.opts.filter(o=>on.indexOf(o[0])>-1); }
+function okIds(ids){ const all=allItems().map(x=>x.id); return (ids||[]).filter(id=>all.indexOf(id)>-1 && applies(id)); }
+function hit(a,b){ return a.some(x=>b.indexOf(x)>-1); }
+
+/* معلومات تُقرأ تلقائيًا من البيانات الأساسية والإحصائيات */
+function autoFacts(){
+  const out=[], sc=S.school;
+  const def=S.teachers.filter(t=>t.spec && num(deficit(t))>0);
+  if(def.length) out.push({q:"w", text:`وجود عجز في الكادر التعليمي في ${def.length>1?"تخصصات":"تخصص"}: ${def.map(t=>`${t.spec} (${deficit(t)})`).join("، ")}`, title:"معالجة العجز في الكادر التعليمي", ids:["2-1-1-2"], score:14});
+  else if(S.teachers.some(t=>t.spec && deficit(t)!=="")) out.push({q:"s", text:"اكتمال الكادر التعليمي في جميع التخصصات", ids:[], score:9});
+  const st=num(stuTotal("s")), cl=num(stuTotal("c")), lim=num(S.desc.density)||30;
+  if(st && cl){ const avg=Math.round(st/cl*10)/10; if(avg>lim) out.push({q:"w", text:`ارتفاع كثافة الفصول (متوسط ${fmt(avg)} ${S.school.gender==="بنات"?"طالبة":"طالبًا"} في الفصل) بما يحد من مراعاة الفروق الفردية`, title:"معالجة أثر كثافة الفصول على التعلم", ids:["2-1-1-3","E:4-1-1-1"], score:12}); }
+  if(sc.building==="مستأجر") out.push({q:"t", text:"المبنى المدرسي مستأجر وقد لا يلبي جميع احتياجات العملية التعليمية والمرافق", ids:["E:4-1-1-1","E:4-1-1-2"], score:12});
+  if(sc.buildingInd==="مشترك"||sc.adminInd==="مشتركة") out.push({q:"t", text:"اشتراك المبنى أو الإدارة مع مدرسة أخرى بما يحد من استخدام المرافق وتنفيذ الأنشطة", ids:["E:4-1-1-1","1-2-1-5"], score:11});
+  if(sc.period==="مسائي") out.push({q:"t", text:"الدوام المسائي وأثره على وقت الطلاب وتنفيذ الأنشطة والتواصل مع الأسر", ids:["1-2-1-5","1-3-1-2"], score:10});
+  out.forEach(f=>{ f.ids=okIds(f.ids); f.src="a"; });
+  return out;
+}
+
+/* محرك التحليل: يدمج نتائج التقرير مع الوصف ويختار أهم البنود لكل قسم */
+function buildSwot(){
+  const R={s:[],w:[],o:[],t:[]};
+  const dirIds=[].concat(...descSel("dir").map(o=>o[2]));
+  const chal=descSel("chal").map(o=>({key:o[0],label:o[1],ids:okIds(o[2]),text:gfill(o[3])}));
+  const res=descSel("res").map(o=>({key:o[0],label:o[1],ids:okIds(o[2]),text:gfill(o[3])+(o[0]==="progs"&&(S.desc.notes.res||"").trim()?`: ${S.desc.notes.res.trim()}`:"")}));
+  const sec=S.school.stage==="ثانوي";
+  const pc=x=>`${dispCode(x.id)}: ${fmt(x.p)}%`;
+  const usedChal={}, usedRes={};
+  THEMES.forEach(t=>{
+    const ids=okIds(t.ids);
+    const meas=ids.filter(id=>pctOk(S.ind[id])).map(id=>({id,p:num(S.ind[id])}));
+    const low=meas.filter(x=>x.p<75).sort((a,b)=>a.p-b.p);
+    const conf=chal.filter(c=>hit(c.ids,ids));
+    const dirHit=hit(ids,dirIds);
+    const wl=gfill(sec&&t.wSec?t.wSec:t.w), sl=gfill(sec&&t.sSec?t.sSec:t.s);
+    if(low.length){
+      conf.forEach(c=>usedChal[c.key]=1);
+      const score=(75-low[0].p)+3*(low.length-1)+(conf.length?15:0)+(dirHit?10:0)+(t.teach?5:0);
+      R.w.push({text:`${wl} (${low.slice(0,3).map(pc).join("، ")})${conf.length?`، ويؤكده ما رصده فريق التحليل من ${conf.map(c=>c.label).join(" و")}`:""}.`, title:wl, ids:low.map(x=>x.id), src:conf.length?"rd":"r", score});
+    } else if(meas.length){
+      const avg=meas.reduce((a,x)=>a+x.p,0)/meas.length;
+      const rc=res.filter(r=>hit(r.ids,ids)); rc.forEach(r=>usedRes[r.key]=1);
+      const top=meas.slice().sort((a,b)=>b.p-a.p).slice(0,2);
+      R.s.push({text:`${sl} (${top.map(pc).join("، ")})${rc.length?`، ويدعمه ${rc.map(r=>r.label).join(" و")}`:""}.`, title:sl, ids:meas.map(x=>x.id), src:rc.length?"rd":"r", score:(avg-75)+2*meas.length+(rc.length?10:0)});
+    }
+  });
+  /* تحديات من الوصف لا يقابلها مؤشر ضعيف في التقرير */
+  chal.forEach(c=>{
+    if(usedChal[c.key]) return;
+    const strong=c.ids.some(id=>pctOk(S.ind[id]) && num(S.ind[id])>=75);
+    const same=R.w.find(x=>x.src==="d" && x.ids.join()===c.ids.join());
+    if(same){ same.text=same.text.replace(/\.$/,"")+`، و${c.text}.`; same.score+=3; return; }
+    R.w.push({text:c.text+".", title:c.text, ids:c.ids, src:"d", score:(strong?6:12)+(hit(c.ids,dirIds)?10:0)});
+  });
+  res.forEach(r=>{ if(!usedRes[r.key]) R.s.push({text:r.text+".", title:r.text, ids:r.ids, src:"d", score:10}); });
+  const wIds=[].concat(...R.w.map(x=>x.ids));
+  descSel("near").forEach(o=>{ const ids=okIds(o[2]); R.o.push({text:gfill(o[3])+".", ids, src:"d", score:10+(hit(ids,wIds)?10:0)+(hit(ids,dirIds)?5:0)}); });
+  descSel("env").forEach(o=>{ const ids=okIds(o[2]); R.t.push({text:gfill(o[3])+".", ids, src:"d", score:10+(hit(ids,wIds)?10:0)+(hit(ids,dirIds)?5:0)}); });
+  autoFacts().forEach(f=>R[f.q].push({text:f.text+".", title:f.title||f.text, ids:f.ids, src:"a", score:f.score}));
+  for(const k in R){ R[k].sort((a,b)=>b.score-a.score); R[k]=R[k].slice(0,SWOT_MAX); }
+  return R;
+}
+function ensureMeta(){
+  if(!S.swotMeta||typeof S.swotMeta!=="object") S.swotMeta={};
+  for(const k of ["s","w","o","t"]){ const m=Array.isArray(S.swotMeta[k])?S.swotMeta[k]:[]; while(m.length<S.swot[k].length) m.push({}); m.length=S.swot[k].length; S.swotMeta[k]=m; }
+}
+function applySwot(mode){
+  const R=buildSwot();
+  const n=R.s.length+R.w.length+R.o.length+R.t.length;
+  if(!n){ alert("لا توجد بيانات كافية للتحليل.\nأدخل نسب المؤشرات (أو ارفع تقرير التقويم)، واختر عناصر من «وصف المدرسة»."); return false; }
+  ensureMeta();
+  for(const k in R){
+    if(mode==="rep"){ S.swot[k]=[]; S.swotMeta[k]=[]; }
+    R[k].forEach(x=>{ if(S.swot[k].indexOf(x.text)>-1) return; S.swot[k].push(x.text); S.swotMeta[k].push({ids:x.ids, src:x.src, title:x.title||""}); });
+  }
+  save(); render();
+  toast(`تم التحليل: ${R.s.length} قوة، ${R.w.length} ضعف، ${R.o.length} فرص، ${R.t.length} تهديدات — راجعها وعدّل ما يلزم`);
+  return true;
+}
+
+function viewDesc(){
+  const facts=autoFacts();
+  const qn={s:"قوة",w:"ضعف",o:"فرصة",t:"تهديد"};
+  let h=`<div class="card"><h2>وصف واقع المدرسة</h2>
+    <p class="hint" style="margin:0">اختر ما ينطبق على مدرستك. تُدمج اختياراتك مع نتائج التقرير لتخرج بأهم ${SWOT_MAX} بنود في كل قسم من التحليل الرباعي. لا يلزم اختيار كل شيء.</p></div>
+  <div class="card"><h2>أ- من بيانات المدرسة (تلقائيًا)</h2>
+    ${facts.length?`<ul class="facts">${facts.map(f=>`<li>${esc(f.text)} <span class="src a">${qn[f.q]}</span></li>`).join("")}</ul>`:`<p class="hint" style="margin:0">لا توجد ملاحظات بعد. تُقرأ من «البيانات الأساسية» (نوع المبنى، الفترة، الاشتراك) ومن «الإحصائيات» (العجز وكثافة الفصول).</p>`}
+    <div class="g g4" style="margin-top:10px">${field("حد كثافة الفصل (طالب/فصل)",inp("desc.density","30",'inputmode="numeric"'))}</div></div>`;
+  DESC.forEach((G,gi)=>{
+    const on=S.desc[G.g]||[];
+    h+=`<div class="card"><h2>${["ب","ج","د","هـ","و"][gi]}- ${G.t}${G.max?` <small class="hint">(${on.length}/${G.max})</small>`:""}</h2><p class="hint">${G.hint}</p>
+      <div class="opts">${G.opts.map(o=>{ const sel=on.indexOf(o[0])>-1; return `<button class="opt${sel?" on":""}" data-act="descTog" data-g="${G.g}" data-o="${o[0]}">${esc(o[1])}</button>`; }).join("")}</div>
+      ${ta("desc.notes."+G.g,G.g==="res"?"مثال: برنامج خطوة نحو الالتزام، مبادرة السلوك المتميز":"ملاحظة (اختياري)",44)}</div>`;
+  });
+  h+=`<div class="card" style="text-align:center"><button class="btn gold" data-act="descToSwot">✓ أنشئ التحليل الرباعي الآن</button></div>`;
+  return h;
+}
+
+/* ===================== 6) التحليل الرباعي ===================== */
+const SRC_TAG={r:'<span class="src r">📊 التقرير</span>',d:'<span class="src d">📝 الوصف</span>',a:'<span class="src a">🏫 بيانات المدرسة</span>'};
+function srcTags(m){ if(!m||!m.src) return ""; return `<div class="srcs">${m.src.split("").map(c=>SRC_TAG[c]||"").join("")}</div>`; }
 function listBox(key,title,cls,sug){
+  ensureMeta();
   const arr=S.swot[key];
   return `<div class="listbox ${cls}"><div class="row between"><h3>${title} <small class="hint">(${arr.length})</small></h3><button class="btn light sm" data-act="swotAdd" data-k="${key}">+ بند</button></div>
     ${sug?`<details><summary class="hint" style="cursor:pointer">أمثلة من مثال تحليل الواقع المرفق بالنموذج (اضغط للإضافة)</summary><div class="chips">${sug.map((s,i)=>`<button class="chip" data-act="swotSug" data-k="${key}" data-i="${i}">${esc(s)}</button>`).join("")}</div></details>`:""}
-    ${arr.map((t,i)=>`<div class="li"><textarea data-k="swot.${key}.${i}">${esc(t)}</textarea><button class="btn danger" data-act="swotDel" data-k="${key}" data-i="${i}">✕</button></div>`).join("")||`<p class="hint">لا توجد بنود.</p>`}
+    ${arr.map((t,i)=>`<div class="li"><div style="flex:1"><textarea data-k="swot.${key}.${i}">${esc(t)}</textarea>${srcTags(S.swotMeta[key][i])}</div><button class="btn danger" data-act="swotDel" data-k="${key}" data-i="${i}">✕</button></div>`).join("")||`<p class="hint">لا توجد بنود.</p>`}
   </div>`;
 }
 function viewSwot(){
+  const has=["s","w","o","t"].some(k=>S.swot[k].length);
+  const noDesc=!DESC.some(g=>(S.desc[g.g]||[]).length);
   return `<div class="card"><h2>6- تحليل واقع مجالات الممارسات الإشرافية بالمدرسة</h2>
-    <p class="hint">نقاط القوة والضعف عوامل داخلية تُستخرج من المؤشرات، والفرص والتهديدات عوامل خارجية.</p>
-    <div class="row" style="margin-bottom:12px"><button class="btn gold" data-act="swotGen">توليد نقاط القوة والضعف من المؤشرات</button>
-    <span class="hint" style="margin:0">يضيف المؤشرات غير المضافة فقط ولا يحذف ما كتبته.</span></div>
+    <p class="hint">يُبنى التحليل من نتائج التقرير ووصف المدرسة، ويختار أهم ${SWOT_MAX} بنود في كل قسم. نقاط القوة والضعف عوامل داخلية، والفرص والتهديدات عوامل خارجية.</p>
+    ${noDesc?`<div class="note">لم تُعبّأ «وصف المدرسة» بعد، فسيعتمد التحليل على التقرير فقط وتبقى الفرص والتهديدات فارغة. <button class="btn light sm" data-go="4">الذهاب إلى وصف المدرسة</button></div>`:""}
+    <div class="row" style="margin-bottom:6px">${has
+      ?`<button class="btn gold" data-act="swotBuild" data-m="rep">↻ استبدال البنود بتحليل جديد</button><button class="btn light" data-act="swotBuild" data-m="add">+ إضافة التحليل إلى البنود الحالية</button>`
+      :`<button class="btn gold" data-act="swotBuild" data-m="rep">✓ أنشئ التحليل الرباعي</button>`}</div>
+    <div class="row" style="margin-bottom:12px"><span class="hint" style="margin:0">مصدر كل بند:</span>${SRC_TAG.r}${SRC_TAG.d}${SRC_TAG.a}</div>
     <div class="sw">${listBox("s","نقاط القوة (عوامل داخلية — إيجابي)","s")}${listBox("w","نقاط الضعف (عوامل داخلية — سلبي)","w")}
-    ${listBox("o","الفرص (عوامل خارجية — إيجابي)","o",SUG_O)}${listBox("t","التهديدات (عوامل خارجية — سلبي)","t",SUG_T)}</div></div>`;
+    ${listBox("o","الفرص (عوامل خارجية — إيجابي)","o",SUG_O)}${listBox("t","التهديدات (عوامل خارجية — سلبي)","t",SUG_T)}</div>
+    <details style="margin-top:12px"><summary class="hint" style="cursor:pointer">الطريقة السابقة: إضافة جميع المؤشرات كما هي</summary>
+      <div class="row" style="margin-top:8px"><button class="btn light sm" data-act="swotGen">إضافة كل مؤشر إلى القوة أو الضعف حسب نسبته</button><span class="hint" style="margin:0">يضيف المؤشرات غير المضافة فقط ولا يحذف ما كتبته.</span></div></details></div>`;
 }
 function swotGen(){
   const items=myItems().filter(x=>pctOk(S.ind[x.id]));
   if(!items.length){ alert("أدخل نسب المؤشرات أولًا في خطوة «تحليل المؤشرات»."); return; }
+  ensureMeta();
   let added=0;
   items.forEach(x=>{
     const p=num(S.ind[x.id]), key=p>=75?"s":"w", other=key==="s"?"w":"s";
     const has=a=>a.some(t=>t.indexOf(x.text)===0);
     if(has(S.swot[key])) return;
-    S.swot[other]=S.swot[other].filter(t=>t.indexOf(x.text)!==0);
-    S.swot[key].push(`${x.text} (${fmt(p)}%).`); added++;
+    for(let i=S.swot[other].length-1;i>=0;i--){ if(S.swot[other][i].indexOf(x.text)===0){ S.swot[other].splice(i,1); S.swotMeta[other].splice(i,1); } }
+    S.swot[key].push(`${x.text} (${fmt(p)}%).`); S.swotMeta[key].push({ids:[x.id], src:"r", title:x.text}); added++;
   });
   save(); render(); toast(added?`أُضيف ${added} بندًا`:"لا توجد مؤشرات جديدة لإضافتها");
 }
 
-/* ===================== 6) الأولويات وفريق التحليل ===================== */
+/* ===================== 7) الأولويات وفريق التحليل ===================== */
 function suggestLevel(p,did,opp){
   if(opp) return "منخفض";
   if(p<50) return "عال";
@@ -833,8 +1049,11 @@ const RANK={"عال":3,"متوسط":2,"منخفض":1};
 function viewPriorities(){
   let h=`<div class="card"><h2>7- أولويات التحسين في مجالات الممارسات الإشرافية بناء على نقاط الضعف</h2>
     <div class="note"><b>يحدد مستوى الأولويات حسب المعايير التالية</b> (المعايير مقترحة ويمكن إضافة معايير أخرى):<ol style="margin:4px 0 0">${PRIO_CRITERIA.map(c=>`<li>${c}</li>`).join("")}</ol></div>
-    <div class="sugg">التوليد يُنشئ أولوية لكل مؤشر ضعيف في مجاله مع مبرر جاهز ومستوى أولوية مقترح. المجال الذي ليس فيه نقطة ضعف يُقترح له أدنى مؤشراته «فرصة تحسين» حتى تكون الخطة شاملة للمجالات. جميعها قابلة للتعديل.</div>
-    <div class="row"><button class="btn gold" data-act="prioGen">توليد الأولويات المقترحة</button></div></div>`;
+    <div class="modes">
+      <button class="mode${S.prioMode==="focus"?" on":""}" data-act="prioMode" data-m="focus"><b>خطة مركّزة (مُوصى بها)</b><span>أولوية واحدة لكل نقطة ضعف في التحليل الرباعي (${S.swot.w.length||"4–5"} أولويات).</span></button>
+      <button class="mode${S.prioMode==="all"?" on":""}" data-act="prioMode" data-m="all"><b>خطة شاملة</b><span>أولوية لكل مؤشر ضعيف في التقرير، ولكل مجال أولوية واحدة على الأقل.</span></button></div>
+    <div class="row"><button class="btn gold" data-act="prioGen">✓ ${S.prioMode==="focus"?"أنشئ الأولويات من نقاط الضعف":"توليد الأولويات المقترحة"}</button>
+      ${S.prio.length?`<span class="hint" style="margin:0">الأولويات الحالية: ${S.prio.length}</span>`:""}</div></div>`;
   PRIO_ORDER.forEach(did=>{
     const d=domById(did), rows=S.prio.filter(p=>p.dom===did);
     h+=`<div class="card"><div class="row between"><h2 style="margin:0">${d.name}</h2>
@@ -863,7 +1082,42 @@ function justText(code,text,p,opp){
   if(opp) return `حقق المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى ${LV_NAME[l]})، وتبقى فجوة تبلغ ${fmt(100-p)}% تمثل فرصة للارتقاء بالأداء إلى مستوى التميز.`;
   return `سجل المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى ${LV_NAME[l]})، مما يشير إلى فجوة أداء تبلغ ${fmt(100-p)}%، ويتطلب ذلك إجراءات تحسين تنقله إلى مستوى التقدم.`;
 }
+/* الخطة المركّزة: أولوية لكل نقطة ضعف في التحليل الرباعي، مرتبطة بأضعف مؤشراتها */
+function prioGenFocus(){
+  ensureMeta();
+  const ws=S.swot.w.map((t,i)=>({t:String(t||"").trim(), m:S.swotMeta.w[i]||{}})).filter(x=>x.t);
+  if(!ws.length){ alert("لا توجد نقاط ضعف في «التحليل الرباعي».\nأنشئ التحليل الرباعي أولًا ثم عد إلى هذه الخطوة."); return; }
+  if(S.prio.length){
+    const ids=S.prio.map(p=>p.id), linked=S.plan.rows.filter(r=>r.fromPrio && ids.indexOf(r.fromPrio)>-1).length;
+    if(!confirm(`سيتم استبدال الأولويات الحالية (${S.prio.length}) بأولويات الخطة المركّزة${linked?`، وحذف ${linked} صفًا مولّدًا منها في استمارة (1) لإعادة توليدها`:""}. متابعة؟`)) return;
+    S.plan.rows=S.plan.rows.filter(r=>!(r.fromPrio && ids.indexOf(r.fromPrio)>-1));
+    S.prio=[]; S.domLevel={};
+  }
+  const items=allItems(), used={}; let added=0, skipped=0;
+  ws.forEach((w,n)=>{
+    const ids=okIds(w.m.ids);
+    if(!ids.length){ skipped++; return; }
+    const ms=ids.filter(id=>pctOk(S.ind[id])).sort((a,b)=>num(S.ind[a])-num(S.ind[b]));
+    const prim=ms[0]||ids[0];
+    if(used[prim]){ skipped++; return; } used[prim]=1;
+    const it=items.find(x=>x.id===prim), p=pctOk(S.ind[prim])?num(S.ind[prim]):null;
+    const title=(w.m.title||w.t).replace(/[.\s]+$/,"");
+    let just;
+    if(p!==null){
+      just=justText(dispCode(prim),it.text,p,false);
+      const oth=ms.slice(1,3);
+      if(oth.length) just+=` كما سجلت المؤشرات المرتبطة: ${oth.map(id=>`(${dispCode(id)}) ${fmt(num(S.ind[id]))}%`).join("، ")}.`;
+      if(/d/.test(w.m.src||"")) just+=" ويؤكد ذلك ما رصده فريق التحليل في وصف واقع المدرسة.";
+    } else just=`${/a/.test(w.m.src||"")?"تُظهر بيانات المدرسة":"رصد فريق التحليل في وصف واقع المدرسة"}: ${w.t.replace(/[.\s]+$/,"")}، ويرتبط بالمؤشر (${dispCode(prim)}) الخاص بـ(${it.text}).`;
+    const level=p!==null?suggestLevel(p,it.dom,false):(n<2?"عال":"متوسط");
+    S.prio.push({id:uid(), dom:it.dom, ind:prim, opp:false, text:title, level, just}); added++;
+  });
+  PRIO_ORDER.forEach(did=>{ const rs=S.prio.filter(x=>x.dom===did && x.level); if(rs.length && !S.domLevel[did]) S.domLevel[did]=rs.reduce((a,x)=>RANK[x.level]>RANK[a]?x.level:a,"منخفض"); });
+  save(); render();
+  toast(added?`أُنشئت ${added} أولويات من نقاط الضعف${skipped?` (${skipped} بند مكتوب يدويًا بلا مؤشر لم يُحوّل)`:""} — التالي: استمارة (1)`:"لم تُنشأ أولويات: نقاط الضعف الحالية غير مرتبطة بمؤشرات. أعد إنشاء التحليل الرباعي.");
+}
 function prioGen(){
+  if(S.prioMode==="focus"){ prioGenFocus(); return; }
   if(!myItems().some(x=>pctOk(S.ind[x.id]))){ alert("أدخل نسب المؤشرات أولًا في خطوة «تحليل المؤشرات»."); return; }
   let added=0;
   PRIO_ORDER.forEach(did=>{
@@ -1706,7 +1960,7 @@ function onField(e){
   if(k.indexOf("ind.")===0||k.indexOf("evalVals.")===0){ const v=t.value; t.style.borderColor=(v.trim()!=="" && !pctOk(v))?"#c9302c":""; }
   document.querySelectorAll("[data-live]").forEach(updateLive);
   save();
-  if(e.type==="change" && (k==="school.stage"||k==="school.year"||k==="execCfg.weeks"||k==="execCfg.start"||/^exec\.\d+\.week$/.test(k))){ if(/^exec\.\d+\.week$/.test(k)){ const id=(S.exec[S.execSel]||{}).id; sortExec(); const j=S.exec.findIndex(w=>w.id===id); if(j>-1) S.execSel=j; } render(); }
+  if(e.type==="change" && (k==="desc.density"||k==="school.stage"||k==="school.year"||k==="execCfg.weeks"||k==="execCfg.start"||/^exec\.\d+\.week$/.test(k))){ if(/^exec\.\d+\.week$/.test(k)){ const id=(S.exec[S.execSel]||{}).id; sortExec(); const j=S.exec.findIndex(w=>w.id===id); if(j>-1) S.execSel=j; } render(); }
 }
 view.addEventListener("input",onField);
 view.addEventListener("change",onField);
@@ -1722,10 +1976,15 @@ document.addEventListener("click",e=>{
   switch(a){
     case "addSpec": S.teachers.push({spec:"",actual:"",quota:""}); break;
     case "delSpec": if(!confirm("حذف هذا التخصص؟")) return; S.teachers.splice(i,1); break;
-    case "swotAdd": S.swot[k].push(""); break;
-    case "swotDel": S.swot[k].splice(i,1); break;
-    case "swotSug": { const s=(k==="o"?SUG_O:SUG_T)[i]; if(S.swot[k].indexOf(s)>-1){ toast("مضاف مسبقًا"); return; } S.swot[k].push(s); break; }
+    case "swotAdd": ensureMeta(); S.swot[k].push(""); S.swotMeta[k].push({}); break;
+    case "swotDel": ensureMeta(); S.swot[k].splice(i,1); S.swotMeta[k].splice(i,1); break;
+    case "swotSug": { const s=(k==="o"?SUG_O:SUG_T)[i]; if(S.swot[k].indexOf(s)>-1){ toast("مضاف مسبقًا"); return; } ensureMeta(); S.swot[k].push(s); S.swotMeta[k].push({}); break; }
     case "swotGen": swotGen(); return;
+    case "swotBuild": { const m=b.getAttribute("data-m"); if(m==="rep" && ["s","w","o","t"].some(x=>S.swot[x].length) && !confirm("سيتم استبدال جميع بنود التحليل الرباعي الحالية بالتحليل الجديد. متابعة؟")) return; applySwot(m); return; }
+    case "descTog": { const g=b.getAttribute("data-g"), o=b.getAttribute("data-o"), G=descGroup(g), a2=S.desc[g]||(S.desc[g]=[]), j=a2.indexOf(o);
+      if(j>-1) a2.splice(j,1); else { if(G.max && a2.length>=G.max){ toast(`الحد الأقصى ${G.max} اختيارات`); return; } a2.push(o); } break; }
+    case "descToSwot": { if(["s","w","o","t"].some(x=>S.swot[x].length)){ go(5); return; } if(applySwot("rep")) go(5); return; }
+    case "prioMode": S.prioMode=b.getAttribute("data-m")==="all"?"all":"focus"; break;
     case "prioGen": prioGen(); return;
     case "prioAdd": S.prio.push({id:uid(),dom:b.getAttribute("data-d"),ind:"",text:"",level:"",just:""}); break;
     case "prioDel": if(!confirm("حذف هذه الأولوية؟")) return; S.prio.splice(i,1); break;
