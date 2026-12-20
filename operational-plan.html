@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الخطة التشغيلية للبرامج</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy-900:#0a2733;--navy-800:#0f3d4c;--teal-700:#155a6c;--teal-600:#1d5c6e;--teal-500:#237e93;
+  --gold:#c99a45;--bg:#f3f6f8;--line:#dbe4ea;--muted:#5c7180;--ink:#16232b;--rd:#b3261e;
+  --shadow:0 2px 8px rgba(10,39,51,.06),0 10px 30px rgba(10,39,51,.06);
+  --lv-ex:#00a651;--lv-pr:#0070c0;--lv-st:#f0a800;--lv-pp:#e02020;
+  --form:#0e7c7b;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;}
+button{font-family:inherit;}
+header.top{background:linear-gradient(135deg,var(--navy-900),var(--navy-800) 60%,var(--teal-700));color:#fff;padding:22px 24px;}
+header.top .in{max-width:1180px;margin:0 auto;}
+header.top h1{margin:0 0 4px;font-size:22px;font-weight:900;}
+header.top p{margin:0;font-size:13px;color:#cfe0e6;}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px;}
+
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.step{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;
+  color:var(--navy-800);cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.step .n{width:22px;height:22px;border-radius:50%;background:#e6eef2;color:var(--navy-800);display:inline-flex;align-items:center;justify-content:center;font-size:12px;}
+.step.done .n{background:#13824a;color:#fff;}
+.step.active{background:var(--navy-800);color:#fff;border-color:var(--navy-800);}
+.step.active .n{background:var(--gold);color:#3a2a06;}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px;}
+.card h2{margin:0 0 12px;font-size:16.5px;color:var(--navy-800);border-inline-start:4px solid var(--gold);padding-inline-start:10px;}
+.card h3{margin:14px 0 8px;font-size:14.5px;color:var(--teal-600);}
+.hint{font-size:12.5px;color:var(--muted);margin:0 0 10px;}
+.note{background:#fff8e8;border-inline-start:4px solid var(--gold);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;}
+.sugg{background:#eef7f4;border-inline-start:4px solid #13824a;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:12px;}
+.warnbar{background:#fbeceb;color:#8f2a22;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+label.lb{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:4px;}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cfd9de;border-radius:8px;font-family:inherit;font-size:13.5px;background:#fff;color:var(--ink);}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--teal-500);outline-offset:0;border-color:var(--teal-500);}
+textarea{min-height:70px;resize:vertical;line-height:1.7;}
+.g{display:grid;gap:12px;}
+.g2{grid-template-columns:repeat(2,1fr);} .g3{grid-template-columns:repeat(3,1fr);} .g4{grid-template-columns:repeat(4,1fr);} .g6{grid-template-columns:repeat(6,1fr);}
+@media(max-width:860px){.g3,.g4,.g6{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:560px){.g2,.g3,.g4,.g6{grid-template-columns:1fr;}}
+.btn{border:0;border-radius:9px;padding:9px 16px;font-weight:800;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.btn.primary{background:var(--teal-600);color:#fff;} .btn.primary:hover{background:var(--teal-500);}
+.btn.gold{background:var(--gold);color:#3a2a06;} .btn.gold:hover{background:#dba94f;}
+.btn.light{background:#eef3f5;color:var(--navy-800);border:1px solid var(--line);}
+.btn.danger{background:#fdecea;color:var(--rd);border:1px solid #f4c7c2;padding:6px 10px;font-size:12.5px;}
+.btn.sm{padding:6px 11px;font-size:12.5px;}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.between{justify-content:space-between;}
+.navbtns{display:flex;justify-content:space-between;gap:10px;margin-top:6px;}
+
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 7px;vertical-align:middle;text-align:right;}
+.tbl th{background:#eef4f6;color:var(--navy-800);font-weight:800;}
+.tbl td input,.tbl td select,.tbl td textarea{padding:6px 7px;font-size:13px;}
+.tbl td textarea{min-height:54px;}
+.scroll{overflow-x:auto;}
+.num{text-align:center !important;}
+.lv{display:inline-block;font-size:11.5px;font-weight:800;color:#fff;border-radius:20px;padding:1px 9px;white-space:nowrap;}
+.lv.ex{background:var(--lv-ex);} .lv.pr{background:var(--lv-pr);} .lv.st{background:var(--lv-st);} .lv.pp{background:var(--lv-pp);} .lv.na{background:#a9b6bd;}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center;}
+.wkbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
+.wk{flex:0 0 auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 12px;font-family:inherit;font-weight:800;font-size:13px;color:var(--navy-800);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.4;}
+.wk small{font-weight:500;font-size:11px;color:var(--muted);}
+.wk.on{background:var(--navy-800);color:#fff;border-color:var(--navy-800);}
+.wk.on small{color:#d7e3ea;}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:#e8f3ef;color:#13704b;margin-inline-start:6px;}
+.tag.opp{background:#eaf1fb;color:#1f5fa8;}
+
+.ind{display:grid;grid-template-columns:72px 1fr 110px 92px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);}
+.ind:last-child{border-bottom:0;}
+.ind .code{font-weight:800;color:var(--teal-600);direction:ltr;text-align:right;font-size:13px;}
+.ind .tx{font-size:13.5px;}
+.ind input{text-align:center;}
+.grp{font-size:12.5px;font-weight:800;color:#3a2a06;background:#f6efe1;border-radius:8px;padding:4px 10px;margin:12px 0 2px;display:inline-block;}
+@media(max-width:600px){.ind{grid-template-columns:60px 1fr;}.ind .tx{grid-column:2;}.ind input{grid-column:1/2;}}
+
+.listbox{border:1px solid var(--line);border-radius:12px;padding:12px;}
+.listbox h3{margin:0 0 8px;}
+.li{display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;}
+.li textarea{min-height:40px;}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:760px){.sw{grid-template-columns:1fr;}}
+.sw .s{border-top:4px solid #3cb44b;} .sw .w{border-top:4px solid #4aa3df;} .sw .o{border-top:4px solid #e3b21d;} .sw .t{border-top:4px solid #e02020;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;}
+.chip{background:#f1f6f8;border:1px dashed #b9cbd4;border-radius:16px;padding:3px 10px;font-size:12px;cursor:pointer;text-align:right;}
+.chip:hover{background:#e3eff3;}
+.pitem{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fbfdfd;}
+/* وصف المدرسة والتحليل الرباعي */
+.opts{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px;}
+.opt{background:#fff;border:1.5px solid #cfd9de;border-radius:20px;padding:5px 13px;font-size:13px;font-weight:700;color:var(--navy-800);cursor:pointer;text-align:right;}
+.opt:hover{border-color:var(--teal-500);}
+.opt.on{background:var(--teal-600);border-color:var(--teal-600);color:#fff;}
+.facts{margin:0;padding-inline-start:20px;font-size:13.5px;}
+.facts li{margin-bottom:3px;}
+.srcs{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;}
+.src{font-size:10.5px;font-weight:800;border-radius:6px;padding:0 6px;background:#eef3f5;color:var(--muted);}
+.src.r{background:#e7f0fb;color:#1f5fa8;} .src.d{background:#e8f3ef;color:#13704b;} .src.a{background:#f6efe1;color:#7a5a12;}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+@media(max-width:600px){.modes{grid-template-columns:1fr;}}
+.mode{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:right;font-family:inherit;}
+.mode b{display:block;font-size:14.5px;color:var(--navy-800);}
+.mode span{font-size:12.5px;color:var(--muted);}
+.mode.on{border-color:var(--teal-600);background:#eef7f8;}
+.mode.on b::before{content:"✓ ";color:var(--teal-600);}
+.check li{margin-bottom:4px;}
+.ok{color:#13824a;font-weight:800;} .no{color:var(--rd);font-weight:800;}
+.hidden{display:none !important;}
+
+/* ===================== PRINT ===================== */
+#printArea{display:none;}
+@media print{
+  @page{size:A4 landscape;margin:9mm 10mm;}
+  body{background:#fff;}
+  body.printing > *:not(#printArea){display:none !important;}
+  body.printing #printArea{display:block;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
+#printArea{font-family:'Tajawal',Arial,sans-serif;color:#111;font-size:10.5pt;line-height:1.45;}
+#printArea thead{display:table-header-group;}
+#printArea .pg{page-break-after:always;break-after:page;}
+#printArea .pg:last-child{page-break-after:auto;break-after:auto;}
+#printArea .ph{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid var(--form);padding-bottom:4px;margin-bottom:6px;}
+#printArea .ph .r{font-size:8.8pt;font-weight:800;line-height:1.4;text-align:center;min-width:42%;}
+#printArea .ph .m{flex:1;text-align:center;}
+#printArea .ph .m img{height:15mm;}
+#printArea .ph .l{font-size:9pt;text-align:left;color:#333;line-height:1.4;min-width:20%;}
+#printArea h1{font-size:15pt;text-align:center;color:var(--form);margin:4px 0 8px;}
+#printArea h2{font-size:12pt;margin:8px 0 5px;}
+#printArea h3{font-size:10.5pt;margin:7px 0 4px;}
+#printArea table{width:100%;border-collapse:collapse;margin-bottom:6px;}
+#printArea th,#printArea td{border:1px solid #333;padding:3px 5px;font-size:9.5pt;vertical-align:middle;text-align:right;}
+#printArea th{background:var(--form);color:#fff;font-weight:800;text-align:center;}
+#printArea th.gy{background:#f2f2f2;color:#111;}
+#printArea td.gy{background:#f2f2f2;font-weight:700;text-align:center;}
+#printArea table.it td,#printArea table.it th{font-size:8.8pt;padding:2px 4px;}
+#printArea td.c{text-align:center;}
+#printArea td.lbl{background:var(--form);color:#fff;font-weight:800;white-space:nowrap;}
+#printArea tr{break-inside:avoid;page-break-inside:avoid;}
+#printArea .avoid{break-inside:avoid;page-break-inside:avoid;}
+#printArea .cb{display:inline-block;margin-inline-end:10px;white-space:nowrap;}
+#printArea .cb i{display:inline-block;width:11px;height:11px;border:1.4px solid #222;margin-inline-end:4px;vertical-align:-1px;font-style:normal;font-size:9px;line-height:9px;text-align:center;font-weight:900;}
+#printArea .pct{font-weight:800;font-size:9.5pt;}
+#printArea .pct.ex{color:var(--lv-ex);} #printArea .pct.pr{color:var(--lv-pr);} #printArea .pct.st{color:var(--lv-st);} #printArea .pct.pp{color:var(--lv-pp);}
+#printArea .foot{font-size:8.5pt;color:#c00000;margin:1px 0;}
+#printArea .fn{font-size:8.5pt;color:#1f6fd1;margin:1px 0 6px;}
+#printArea .cover{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:140mm;text-align:center;}
+#printArea .cover .t{font-size:20pt;font-weight:900;line-height:2.1;margin-bottom:26px;}
+#printArea .cover .f{font-size:14pt;font-weight:800;margin:8px 0 2px;}
+#printArea .cover .f small{font-size:8pt;color:#1f6fd1;font-weight:400;}
+#printArea .cover .v{font-size:13pt;border-bottom:1.5px dotted #333;min-width:70mm;padding:2px 10px;margin-bottom:10px;}
+#printArea .sig{display:flex;justify-content:space-between;margin-top:14px;font-weight:800;}
+#printArea .recs{border:1px solid #333;padding:6px 8px;min-height:22mm;white-space:pre-wrap;}
+#printArea ul.b{margin:0;padding-inline-start:18px;}
+#printArea .swot td{vertical-align:top;}
+#printArea .swot .side{width:7mm;padding:0;text-align:center;color:#fff;font-weight:900;writing-mode:vertical-rl;}
+
+/* ===== ملاءمة الجوال ===== */
+@media(max-width:700px){
+  header.top{padding:14px 16px;} header.top h1{font-size:18px;} header.top p{font-size:12px;line-height:1.6;}
+  .wrap{padding:10px 10px 30px;}
+  .steps{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;position:sticky;top:0;z-index:30;background:var(--bg);margin:0 -10px 12px;padding:8px 10px;}
+  .steps::-webkit-scrollbar{display:none;}
+  .step{flex:0 0 auto;white-space:nowrap;}
+  .card{padding:14px 12px;border-radius:12px;}
+  .card h2{font-size:15.5px;}
+  .tbl.stack thead{display:none;}
+  .tbl.stack,.tbl.stack tbody,.tbl.stack tr,.tbl.stack td{display:block;width:100%;}
+  .tbl.stack tr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:10px;background:#fbfdfd;}
+  .tbl.stack td{border:0;padding:4px 0;text-align:right !important;}
+  .tbl.stack td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:2px;}
+  .navbtns{position:sticky;bottom:0;z-index:20;background:var(--bg);padding:8px 0;margin-top:0;}
+  .btn{padding:9px 13px;}
+}
+
+/* ===== الخطة التشغيلية ===== */
+details.pcard{padding:0;}
+details.pcard>summary{list-style:none;cursor:pointer;padding:13px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14.5px;color:var(--navy-800);}
+details.pcard>summary::-webkit-details-marker{display:none;}
+details.pcard>summary::after{content:"▾";margin-inline-start:auto;color:var(--muted);}
+details.pcard[open]>summary{border-bottom:1px solid var(--line);}
+details.pcard[open]>summary::after{content:"▴";}
+details.pcard>*:not(summary){margin-inline:16px;}
+details.pcard>*:last-child{margin-bottom:16px;}
+.pn{width:26px;height:26px;border-radius:50%;background:var(--navy-800);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;}
+.tag.warn{background:#fdecea;color:var(--rd);}
+.tag.st-so{background:#e6f5ea;color:#1d7a3a;} .tag.st-wo{background:#e7f0fb;color:#1f5fa8;} .tag.st-st{background:#fbf3df;color:#8a6410;} .tag.st-wt{background:#fbeaea;color:#a32a22;}
+.ckl{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:4px 0;cursor:pointer;}
+.ckl input{width:auto;}
+.check{margin:0;padding-inline-start:4px;list-style:none;}
+@media print{ @page{size:A4 portrait;margin:10mm 11mm;} }
+#printArea table.card4 td{font-size:9.3pt;vertical-align:top;}
+#printArea table.card4 td.lbl{white-space:normal;}
+#printArea table.swot th{color:#fff;}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>الخطة التشغيلية للبرامج</h1>
+  <p>تحليل واقع المدرسة ومؤشرات خط الأساس، وبرامج التوجيه الطلابي والصحة المدرسية والنشاط وبرامج التحسين بمؤشرات أدائها، والاستراتيجيات المنبثقة من التحليل — مع بنك برامج جاهزة قابلة للتعديل.</p>
+</div></header>
+
+<div class="wrap" id="app">
+  <div id="backupWarn"></div>
+  <nav class="steps" id="steps"></nav>
+  <div id="view"></div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   الخطة التشغيلية للبرامج — بناء الخطة وطباعتها
+   الهيكل: تحليل الواقع (SWOT) ومؤشرات خط الأساس ← البرامج ومؤشرات أدائها ← الاستراتيجيات المنبثقة ← الاعتماد.
+   البرامج المشتركة بين الجهات تُكتب مرة واحدة (المسؤول عن التنفيذ + مساند التنفيذ)،
+   والبرامج الوزارية الصغيرة تُجمع داخل برنامج واحد في «مكونات البرنامج».
+   ============================================================ */
+const KEY = "OPPLAN_V1";
+const LOGO = "data:image/png;base64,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";
+const ETEC = [
+ ["1-1-1-1","تضع المدرسة خطة تشغيلية مكتملة العناصر وفق أهداف تطويرية محددة","dev",null],
+ ["1-1-1-2","تتابع المدرسة تنفيذ خطتها وتطورها بما يضمن تحقيق أهدافها","dev",null],
+ ["1-2-1-1","تعزز المدرسة القيم الإسلامية والهوية الوطنية","guid","1-2-1-1"],
+ ["1-2-1-2","تلتزم المدرسة بقيم مهنة التعليم وأخلاقياتها","guid","1-2-1-2"],
+ ["1-2-1-3","توفر المدرسة مناخًا آمنًا للتعلم والنمو نفسيًا واجتماعيًا","guid",null],
+ ["1-2-1-4","تنشر المدرسة قواعد السلوك والمواظبة، وتتابع تطبيقها","guid","1-2-1-3"],
+ ["1-2-1-5","توفر المدرسة برامج وأنشطة تربوية داعمة للسلوك الإيجابي","guid","1-2-1-4"],
+ ["1-2-1-6","توفر المدرسة برامج وأنشطة إثرائية غير صفية؛ لتطوير مواهب المتعلمين وتهيئتهم للمستقبل","act","1-2-1-5"],
+ ["1-3-1-1","تعزز المدرسة بناء العلاقات الإيجابية والتعاون في المجتمع المدرسي","guid","1-3-1-1"],
+ ["1-3-1-2","تعزز المدرسة مشاركة الأسرة في تعلم أبنائهم، والتحضير لمستقبلهم","guid","1-3-1-2"],
+ ["1-3-1-3","تعزز المدرسة الشراكة المجتمعية لدعم التعلم والتأثير الإيجابي في المجتمع المحلي","guid","1-3-1-3"],
+ ["1-4-1-1","تشجع المدرسة منسوبيها للحصول على الرخصة المهنية","dev","1-4-1-4"],
+ ["1-4-1-2","تدعم المدرسة التطوير المهني لمنسوبيها وفقًا لنتائج تقويم الأداء الوظيفي واحتياجاتهم","dev","1-4-1-5"],
+ ["1-4-1-3","تطبق المدرسة التقويم الذاتي المبني على المعايير المعتمدة من الهيئة","dev","1-4-1-6"],
+ ["1-4-1-4","تنفذ المدرسة خطة للتحسين بناء على نتائج التقويم المدرسي، وتتابعها","dev",null],
+ ["2-1-1-1","توفر المدرسة فرصًا متكافئة للتعلم تلبي احتياجات المتعلمين بمن فيهم ذوو الإعاقة والموهوبون","teach","2-1-1-1"],
+ ["2-1-1-2","تدعم المدرسة تنفيذ المناهج؛ لتحقيق نواتج التعلم المستهدفة وفق الخطة الدراسية","teach","2-1-1-2"],
+ ["2-1-1-3","تنوع المدرسة في إستراتيجيات التدريس لتلبية احتياجات المتعلمين، ودعم تعلمهم","teach","2-1-1-3"],
+ ["2-1-1-4","تفعل المدرسة التعلم الإلكتروني لتلبية احتياجات المتعلمين ودعم تعلمهم","teach","2-1-1-4"],
+ ["2-1-1-5","توفر المدرسة أنشطة تعلم تطبيقية ترتبط بحياة المتعلمين","teach","2-1-1-5"],
+ ["2-1-1-6","تنمي المدرسة المهارات القرائية والعددية الأساسية لدى المتعلمين","teach","2-1-1-6"],
+ ["2-1-1-7","تنمي المدرسة مهارات التفكير العليا لدى المتعلمين","teach","2-1-1-7"],
+ ["2-1-1-8","تنمي المدرسة المهارات العاطفية والاجتماعية لدى المتعلمين","teach","2-1-1-8"],
+ ["2-1-1-9","تنمي المدرسة المهارات الرقمية لدى المتعلمين","teach",null],
+ ["2-1-1-10","تعزز المدرسة دافعية المتعلمين للتعلم والاستمتاع به","teach","2-1-1-9"],
+ ["2-2-1-1","تقوّم المدرسة أداء المتعلمين باستخدام أساليب وأدوات تقويم متنوعة وفاعلة","teach","2-2-1-1"],
+ ["2-2-1-2","تحلل المدرسة نتائج التقويم، وتوظفها في تحسين نواتج التعلم بانتظام","teach","2-2-1-3"],
+ ["2-2-1-3","تقدم المدرسة التغذية الراجعة للمتعلمين بانتظام","teach","2-2-1-4"],
+ ["3-1-1-1","يحقق المتعلمون نتائج متقدمة في مجال القراءة وفقًا للاختبارات الوطنية","out","3-1-1-1"],
+ ["3-1-1-2","يحقق المتعلمون نتائج متقدمة في مجال الرياضيات وفقًا للاختبارات الوطنية","out","3-1-1-2"],
+ ["3-1-1-3","يحقق المتعلمون نتائج متقدمة في مجال العلوم وفقًا للاختبارات الوطنية","out","3-1-1-3"],
+ ["3-2-1-1","يظهر المتعلمون الاعتزاز بالقيم والهوية الوطنية","guid","3-2-1-1"],
+ ["3-2-1-2","يظهر المتعلمون اتجاهات إيجابية نحو ذواتهم","guid","3-2-1-2"],
+ ["3-2-1-3","يظهر المتعلمون التزامًا بالممارسات الصحية السليمة","guid","3-2-1-3"],
+ ["3-2-1-4","يشارك المتعلمون في الأنشطة المجتمعية والأعمال التطوعية","guid","3-2-1-4"],
+ ["3-2-1-5","يلتزم المتعلمون بقواعد السلوك والانضباط المدرسي","guid","3-2-1-5"],
+ ["3-2-1-6","يظهر المتعلمون القدرة على البحث والتعلم الذاتي","guid","3-2-1-6"],
+ ["3-2-1-7","يظهر المتعلمون اعتزازًا بثقافتهم واحترامًا للتنوع الثقافي في المجتمع","guid","3-2-1-7"],
+ ["4-1-1-1","تنظيم مبنى المدرسة ملائم لعدد المتعلمين والمرحلة العمرية","dev",null],
+ ["4-1-1-2","تتوافر فصول ومعامل ملائمة للعملية التعليمية تلبي احتياجات المتعلمين بمن فيهم ذوو الإعاقة","dev",null],
+ ["4-1-1-3","تلبي المرافق والخدمات المساندة احتياجات المتعلمين بمن فيهم ذوو الإعاقة","dev",null],
+ ["4-2-1-1","تتوافر في فصول المدرسة ومعاملها وجميع مرافقها متطلبات الأمن والسلامة","dev",null],
+ ["4-2-1-2","تعمل المدرسة على صيانة جميع مرافق المبنى وتجهيزاته بانتظام","dev",null],
+ ["4-2-1-3","تعمل المدرسة على نظافة المبنى المدرسي وجميع مرافقه بانتظام","dev",null]
+];
+const DOMS = ["التوجيه الطلابي","الصحة المدرسية","النشاط الطلابي","برامج التحسين"];
+const BUDGET = "الميزانية التشغيلية للمدرسة";
+/* بنك البرامج: [الاسم، المجال، المكونات، الإجراءات (؛)، الفئة المستهدفة، المكان، المؤشر، القيمة المستهدفة، المستهدف الرقمي، نوعه، اتجاهه، المسؤول، المساند، وقت التنفيذ، المدة، الشواهد]
+   {g1} الصف الأول في المرحلة، {gL} الصف الأخير في المرحلة. */
+const BANK = [
+ ["التهيئة الإرشادية للطلاب المستجدين","التوجيه الطلابي","","إعداد خطة الأسبوع التمهيدي للطلاب المستجدين؛تعريف الطلاب بالمدرسة ومرافقها ومنسوبيها وقواعد السلوك والمواظبة؛عقد لقاء تعريفي لأولياء أمور المستجدين؛رصد حالات ضعف التكيف ومتابعتها إرشاديًا","طلاب {g1}","المدرسة","نسبة تكيف الطلاب المستجدين وفق استبانة التكيف","تكيف 90% من المستجدين فأكثر","90","pct","up","الموجه الطلابي","مدير المدرسة، الوكيل، المعلمون","الأسبوع الأول من الفصل الدراسي الأول، ومع بداية الفصل الثاني للطلاب المنتقلين","أسبوع","خطة الأسبوع التمهيدي، كشوف الحضور، نتائج استبانة التكيف"],
+ ["التهيئة الإرشادية للاختبارات","التوجيه الطلابي","","توعية الطلاب بأساليب المذاكرة الفعالة وإدارة قلق الاختبار؛توزيع جدول مذاكرة مقترح على الطلاب؛إرسال إرشادات لأولياء الأمور قبل كل فترة اختبارات؛رصد الطلاب ذوي القلق المرتفع ومتابعتهم فرديًا","جميع الطلاب","الفصول / الإذاعة المدرسية","نسبة تنفيذ التهيئة قبل فترات الاختبارات ومشاركة الطلاب","تنفيذ 100% قبل كل فترة اختبارات ومشاركة 90% من الطلاب","90","pct","up","الموجه الطلابي","الوكيل، المعلمون","الأسبوعان السابقان لاختبارات نهاية كل فصل، ومتابعة أثناء الاختبارات","أسبوعان في كل فصل","نشرات التوعية، رسائل أولياء الأمور، كشوف المتابعة"],
+ ["التوجيه المهني","التوجيه الطلابي","","تطبيق مقياس الميول المهنية على الطلاب المستهدفين؛توعية الطلاب وأولياء الأمور بالمسارات والمرحلة التالية؛تنظيم زيارة لمؤسسة مهنية أو تعليمية بعد أخذ الموافقات اللازمة؛استضافة جهة متخصصة للتعريف بمهن المستقبل","طلاب {gL}","قاعة المدرسة / زيارة خارجية","نسبة الطلاب الذين طُبِّق عليهم مقياس الميول وتلقوا توجيهًا مهنيًا","تغطية 100% من الطلاب المستهدفين","100","pct","up","الموجه الطلابي","مدير المدرسة، رائد النشاط، المعلمون","الفصل الدراسي الثاني","على مدار الفصل الدراسي الثاني","نتائج المقياس، خطاب الزيارة، صور التوثيق"],
+ ["الصحة النفسية والوقاية","التوجيه الطلابي","الوقاية النفسية الأولية، تعزيز المهارات النفسية والاجتماعية، الصحة النفسية والعلاقات الاجتماعية (برنامج صحي)","تحديد المهارات المستهدفة (ضبط الانفعال، التواصل، حل المشكلات، بناء العلاقات)؛تطبيق قياس قبلي على الطلاب المستهدفين؛تنفيذ جلسات إرشاد جماعي وورش تدريبية وتوعية بعلامات الضغط النفسي؛تطبيق القياس البعدي وإحالة الحالات المحتاجة للدعم","الطلاب المستهدفون","غرفة الموجه الطلابي / الفصول","نسبة تحسن الطلاب المستهدفين بين القياس القبلي والبعدي","تحسن 70% من المستهدفين فأكثر","70","pct","up","الموجه الطلابي، الموجه الصحي، المعلمون","مدير المدرسة، الوكيل","الفصلان الأول والثاني، جلسات أسبوعية تبدأ من الأسبوع الثالث","8 أسابيع في كل فصل","أدوات القياس ونتائجها، سجل الجلسات، كشوف الحضور"],
+ ["تعزيز السلوك الإيجابي وتكريم المتميزين","التوجيه الطلابي","تعزيز السلوك الإيجابي، تكريم المتميزين سلوكيًا","التعريف بالبرنامج وقيمه للطلاب والمعلمين؛تفعيل قيمة سلوكية شهرية وأنشطتها المصاحبة؛رصد السلوكيات الإيجابية في نظام نور ولوحة التعزيز؛تكريم المتميزين سلوكيًا شهريًا وإشعار أولياء أمورهم","جميع الطلاب","المدرسة / الطابور الصباحي","نسبة الطلاب الحاصلين على درجات سلوك إيجابي","حصول 60% من الطلاب على درجات تعزيز إيجابي","60","pct","up","الموجه الطلابي، رائد النشاط، الوكيل، المعلمون","مدير المدرسة","طوال العام: قيمة سلوكية كل شهر، والتكريم نهاية كل شهر","العام الدراسي","خطة القيم الشهرية، تقارير نور، صور التكريم"],
+ ["رفق (خفض العنف والتنمر)","التوجيه الطلابي","","تطبيق استبانة قبلية لرصد مظاهر العنف والتنمر؛توعية الطلاب بمهارات حل الخلافات والإبلاغ عن التنمر؛رصد حالات المضاربات ومعالجتها وفق قواعد السلوك والمواظبة؛تطبيق استبانة بعدية ومقارنة أعداد الحالات","جميع الطلاب","المدرسة","نسبة انخفاض حالات المضاربات والإيذاء","خفض حالات المضاربات 30% عن العام السابق","30","pct","down","الموجه الطلابي، المعلمون، المجلس الطلابي","الوكيل","أسبوع إعلامي في الفصل الأول، ورصد ومعالجة مستمرة","أسبوع إعلامي + متابعة طوال العام","نتائج الاستبانتين، سجل المخالفات، محاضر المعالجة"],
+ ["رعاية الضعاف دراسيًا وتنمية الدافعية","التوجيه الطلابي","رعاية الضعاف دراسيًا، تنمية الدافعية","حصر الطلاب الضعاف دراسيًا من نتائج نور وملاحظات المعلمين؛تطبيق مقياس الدافعية ودراسة أسباب الضعف مع الطالب والمعلم وولي الأمر؛إعداد خطة علاجية بالتنسيق مع المعلمين وتقديم تدخلات إرشادية؛متابعة النتائج الدورية ومقارنتها","الطلاب الضعاف دراسيًا","المدرسة","نسبة تحسن نتائج الطلاب المستهدفين","تحسن 70% من المستهدفين","70","pct","up","الموجه الطلابي، المعلمون","الوكيل، أولياء الأمور","بعد نتائج التقويم الأولي في كل فصل","8 أسابيع في كل فصل","كشف الحصر، الخطط العلاجية، مقارنة النتائج"],
+ ["تكريم المتفوقين والاحتفاء بالخريجين","التوجيه الطلابي","تكريم المتفوقين، الاحتفاء بالخريجين","حصر المتفوقين من نظام نور نهاية كل فصل؛تجهيز الشهادات والهدايا؛إقامة حفل التكريم والاحتفاء بالخريجين بحضور أولياء الأمور؛نشر أسماء المكرمين في قنوات المدرسة","الطلاب المتفوقون والخريجون","قاعة المدرسة","عدد التكريمات المنفذة في مواعيدها","تنفيذ تكريمين (فصل دراسي) وحفل خريجين","3","num","up","الموجه الطلابي، رائد النشاط","مدير المدرسة، الوكيل","بداية الفصل الثاني (متفوقو الفصل الأول)، ونهاية الفصل الثاني (المتفوقون وحفل الخريجين)","يوم لكل تكريم","كشوف المتفوقين، صور الحفل، الدعوات"],
+ ["المواظبة (الغياب والتأخر)","التوجيه الطلابي","رعاية الطلبة متكرري الغياب، رعاية الطلبة متكرري الغياب والتأخر","حصر الطلاب متكرري الغياب والتأخر وتصنيفهم من نظام نور؛مقابلة الطلاب وأولياء أمورهم ودراسة الأسباب وتطبيق إجراءات قواعد السلوك والمواظبة؛خطة خاصة للأيام التي يتركز فيها الغياب وما قبل الإجازات وبعدها (أنشطة محفزة، تكريم الحضور، إشعار مسبق للأسر)؛متابعة أسبوعية وتعزيز الطلاب المنضبطين ومقارنة النسب شهريًا","الطلاب متكررو الغياب والتأخر","المدرسة","نسبة انخفاض الغياب والتأخر عن خط الأساس","خفض الغياب 15% عن خط الأساس","15","pct","down","الوكيل","مدير المدرسة، الموجه الطلابي","طوال العام: رصد أسبوعي، وخطة خاصة قبل الإجازات المطولة وبعدها","العام الدراسي","تقارير نور، محاضر المقابلات، التعهدات، الإشعارات"],
+ ["رعاية الفئات الخاصة","التوجيه الطلابي","","حصر الطلاب الأيتام وطلاب الضمان الاجتماعي والموهوبين؛دراسة احتياجاتهم النفسية والتربوية والمادية؛تفعيل الدعم عبر الجهات الخيرية والمجتمعية؛متابعة الحالات وتقديم الدعم المستمر بسرية","الأيتام وطلاب الضمان والموهوبون","غرفة الموجه الطلابي","نسبة الطلاب المستهدفين الذين قُدِّم لهم دعم","100% من الطلاب المحصورين","100","pct","up","الموجه الطلابي","الوكيل","الحصر في الأسبوعين الأول والثاني من الفصل الأول، والمتابعة طوال العام","العام الدراسي","كشف الحصر (سري)، خطابات الجهات، سجل المتابعة"],
+ ["الاستخدام الآمن للإنترنت","التوجيه الطلابي","","تطبيق استبانة قبلية عن عادات استخدام الإنترنت والألعاب الإلكترونية؛تنفيذ حملة توعوية عن الاستخدام الآمن والابتزاز الإلكتروني؛إرسال رسائل توعوية لأولياء الأمور عن أدوات الرقابة الأبوية؛تطبيق استبانة بعدية ومقارنة النتائج","جميع الطلاب","الفصول / الإذاعة المدرسية","نسبة ارتفاع وعي الطلاب بين القياسين","ارتفاع الوعي 20% ومشاركة 90% من الطلاب","20","pct","up","معلم الحاسب، رائد النشاط","الموجه الطلابي","الفصل الأول، والقياس البعدي بعد الحملة بأربعة أسابيع","أسبوع للحملة + قياس بعدي","نتائج الاستبانتين، مواد الحملة، الرسائل"],
+ ["المجلس الطلابي والإرشاد بالأقران","التوجيه الطلابي","المجلس الطلابي، الإرشاد بالأقران","انتخاب أعضاء المجلس الطلابي وتدريبهم على القيادة والحوار؛اختيار طلاب قدوة وتدريبهم على مهارات المساندة وحدود الدور؛تكليف الرفقاء بمساندة المستجدين والمتعثرين تحت إشراف الموجه الطلابي؛عقد اجتماعات دورية للمجلس ورفع توصياته ومتابعة أثر المساندة","أعضاء المجلس والطلاب المستجدون والمتعثرون","المدرسة","عدد اجتماعات المجلس المنعقدة","عقد 6 اجتماعات فأكثر وتحسن 70% من المستفيدين","6","num","up","الموجه الطلابي","الوكيل، رائد النشاط","التشكيل في الأسبوع الثالث من الفصل الأول، واجتماع شهري للمجلس","العام الدراسي","محاضر الاجتماعات، قوائم الرفقاء، سجل المتابعة"],
+ ["تعزيز الوعي الفكري","التوجيه الطلابي","الحوار والاحترام في الممارسة المسرحية، الخصوصية والأمن الإلكتروني، المشاركة في أداء النشيد الوطني","تطبيق مقياس قبلي للوعي الفكري؛تنفيذ لقاءات صفية عن حماية البيانات والمحتوى المضلل ومحاولات الاستدراج؛تقديم مشاهد قصيرة يؤديها الطلاب عن الحوار وقبول الرأي الآخر؛المشاركة اليومية في أداء النشيد الوطني مع فقرات إذاعية عن الانتماء والوسطية؛رصد المؤشرات المقلقة ومعالجتها، ثم تطبيق المقياس البعدي","جميع الطلاب","الفصول / الطابور الصباحي / قاعة المدرسة","نسبة ارتفاع درجات الطلاب في مقياس الوعي الفكري بين القياسين","ارتفاع متوسط الدرجات 20% ومشاركة 90% من الطلاب","20","pct","up","الموجه الطلابي","رائد النشاط، معلم الحاسب، معلمو الدراسات الإسلامية والاجتماعية، الوكيل","الفصل الأول، والنشيد الوطني يوميًا","10 أسابيع","نتائج المقياسين، نصوص المشاهد وصور العرض، كشوف الحضور"],
+ ["التثقيف الصحي والأيام الصحية","الصحة المدرسية","اليوم الخليجي للصحة المدرسية، اليوم الدولي لنقاوة الهواء، نحافظ على الهواء نحافظ على الحياة (مكافحة التدخين)، اليوم العالمي للسكري، الرسائل التثقيفية لأولياء الأمور","إعداد تقويم سنوي للأيام والحملات الصحية وتوزيعها على الأشهر؛تنفيذ كل مناسبة بفعالية إذاعية وركن أو نشرة توعوية؛إرسال رسالة صحية شهرية لأولياء الأمور عبر قنوات التواصل؛قياس الوعي الصحي قبليًا وبعديًا وتوثيق كل مناسبة","جميع الطلاب وأولياء الأمور","المدرسة / قنوات التواصل","نسبة تنفيذ المناسبات الصحية المخططة","تنفيذ 100% من المناسبات المخططة","100","pct","up","الموجه الصحي","الموجه الطلابي، معلمو العلوم، المركز الصحي","وفق التقويم الصحي، ورسالة صحية شهرية","يوم لكل مناسبة على مدار العام","التقويم الصحي، تقرير كل مناسبة، الرسائل المرسلة"],
+ ["الرعاية الصحية والفحص","الصحة المدرسية","الفحص الاستكشافي، التعامل مع الحالات الصحية في المدرسة، التوعية بالحساسية، الحملة التوعوية للعودة إلى المدارس (التطعيمات)","حصر الطلاب ذوي الحالات الصحية المزمنة والحساسية وإعداد ملف صحي لكل حالة؛التحقق من التطعيمات وتنفيذ الفحص الاستكشافي بالتنسيق مع المركز الصحي؛إبلاغ المعلمين بالحالات وطرق التصرف وتجهيز حقيبة الإسعافات الأولية؛إبلاغ أولياء الأمور بالحالات المحالة ومتابعتها","الطلاب","عيادة المدرسة / المركز الصحي","نسبة استكمال الفحص والملفات الصحية","فحص 100% من الطلاب المستهدفين واستكمال ملفات جميع الحالات","100","pct","up","الموجه الصحي","الوكيل، المركز الصحي، المعلمون","الأسابيع 1–4 من الفصل الأول، والفحص وفق جدول المركز الصحي","4 أسابيع + متابعة الحالات","كشوف الفحص، الملفات الصحية (سرية)، خطابات الإحالة"],
+ ["البيئة المدرسية الصحية والآمنة","الصحة المدرسية","البرنامج المشترك لتفقد البيئة المدرسية والمقصف، أصدقاء سلامة","تشكيل فريق التفقد (الموجه الصحي، الوكيل، ممثل المعلمين)؛تنفيذ جولات تفقدية شهرية للبيئة والمقصف ودورات المياه والتكييف؛رفع الملاحظات لإدارة المدرسة والجهات المختصة ومتابعة معالجتها؛تنفيذ فرضية إخلاء وتوعية الطلاب بقواعد السلامة","البيئة المدرسية والطلاب","المدرسة","نسبة الملاحظات المعالجة من إجمالي الملاحظات المرصودة","معالجة 80% من الملاحظات","80","pct","up","الموجه الصحي، فريق الأمن والسلامة","الوكيل","جولة تفقدية بداية كل شهر، وفرضية إخلاء مرة في كل فصل","العام الدراسي","نماذج التفقد، مخاطبات الصيانة، تقرير الإخلاء"],
+ ["المناسبات الوطنية والعالمية","النشاط الطلابي","اليوم الوطني السعودي، يوم التأسيس، اليوم العالمي للتسامح، اليوم العالمي للتعليم، اليوم العالمي للغة العربية، أسابيع النشاط وفق تقويم الوزارة","إعداد تقويم سنوي بالمناسبات وتوزيع مسؤولية كل مناسبة على فريق من المعلمين والطلاب؛تنفيذ كل مناسبة بفعالية رئيسة (إذاعة، مسابقة، ركن، معرض)؛إشراك أكبر عدد من الطلاب في الإعداد والتقديم؛توثيق كل مناسبة بتقرير مختصر ونشرها","جميع الطلاب","المدرسة","نسبة تنفيذ المناسبات المخططة","تنفيذ 100% من المناسبات المخططة ومشاركة 70% من الطلاب","100","pct","up","رائد النشاط، المعلمون","مدير المدرسة، الموجه الطلابي، المجلس الطلابي","اليوم الوطني (23 سبتمبر)، التسامح (16 نوفمبر)، اللغة العربية (18 ديسمبر)، التعليم (24 يناير)، يوم التأسيس (22 فبراير)، وأسابيع النشاط وفق تقويم الوزارة","يوم لكل مناسبة","تقويم المناسبات، تقرير كل مناسبة، صور التوثيق"],
+ ["الأندية والمنافسات الرياضية","النشاط الطلابي","الرياضات الجماعية، الرياضات الفردية، الرياضات الذهنية، الرياضات الإلكترونية","تشكيل فرق الفصول وتسجيل الطلاب في الأندية الرياضية والذهنية؛تنظيم دوري رياضي داخلي ومسابقات ذهنية وبطولة إلكترونية بضوابط زمنية؛المشاركة في المنافسات الخارجية؛تكريم الفرق والطلاب الفائزين","الطلاب","الصالة الرياضية / معمل الحاسب","نسبة مشاركة الطلاب في الأندية والمنافسات","مشاركة 50% من الطلاب","50","pct","up","رائد النشاط، معلم التربية البدنية","مدير المدرسة","الدوري الداخلي في الفصل الأول، والمنافسات الخارجية وفق تقويم الإدارة","العام الدراسي (حصص النشاط)","جداول الدوري، كشوف المشاركين، صور التكريم"],
+ ["التقنية والابتكار","النشاط الطلابي","الذكاء الاصطناعي، التصاميم العملية التقنية، رواد فضاء المستقبل، مدن المستقبل","تسجيل الطلاب المهتمين في نادي التقنية والابتكار؛تنفيذ ورش في الذكاء الاصطناعي والتصميم الرقمي وعلوم الفضاء والمدن الذكية؛تنفيذ مشاريع طلابية تطبيقية باستخدام معمل الحاسب ومعمل العلوم؛عرض المشاريع وترشيح المتميز منها للمسابقات","الطلاب المهتمون بالتقنية","معمل الحاسب / معمل العلوم","عدد المشاريع الطلابية المنجزة","إنجاز 5 مشاريع وترشيح مشروعين للمسابقات","5","num","up","معلم الحاسب، معلمو العلوم","رائد النشاط","حصة نشاط أسبوعية في الفصلين، ومعرض المشاريع نهاية الفصل الثاني","12 أسبوعًا في كل فصل","كشوف النادي، ملفات المشاريع، صور المعرض"],
+ ["الإعلام والفنون","النشاط الطلابي","الثقافة الإعلامية، حكايات مرئية، تصاميم تراثية معاصرة","تشكيل جماعة الإعلام والفنون؛تدريب الطلاب على التحقق من الأخبار والتصوير والمونتاج والتصميم؛إنتاج محتوى مرئي وتصاميم لقنوات المدرسة ومناسباتها؛إقامة معرض للأعمال وتكريم المتميزين","الطلاب","غرفة النشاط / مصادر التعلم","عدد الأعمال الإعلامية والفنية المنتجة","إنتاج 10 أعمال ونشرها","10","num","up","معلم التربية الفنية، معلم الحاسب","رائد النشاط","حصة نشاط أسبوعية طوال العام، ومعرض الأعمال نهاية الفصل الثاني","العام الدراسي","الأعمال المنتجة، روابط النشر، صور المعرض"],
+ ["التطوع وخدمة المجتمع","النشاط الطلابي","التطوع الطلابي، درب الإحسان، سفير البيئة والمجتمع، أفق الكشفي الواسع","تشكيل فريق تطوعي وفرقة كشفية وتسجيلهم في منصة العمل التطوعي؛تنفيذ مبادرات بيئية وخيرية داخل المدرسة وخارجها؛حساب الساعات التطوعية لكل طالب؛تكريم المتطوعين المتميزين","الطلاب","المدرسة / المجتمع المحلي","عدد الساعات التطوعية المنجزة","إنجاز 500 ساعة تطوعية","500","num","up","رائد النشاط، المعلمون","فريق الأمن والسلامة","طوال العام، بمبادرة تطوعية رئيسة في كل فصل","العام الدراسي","سجل الساعات، شهادات التطوع، صور المبادرات"],
+ ["المهارات الحياتية","النشاط الطلابي","تنظيم الوقت","تحديد المهارات المستهدفة؛تطبيق قياس قبلي؛تنفيذ ورش تطبيقية؛تطبيق قياس بعدي ومقارنة النتائج","الطلاب","الفصول / غرفة النشاط","نسبة الطلاب الملتحقين بالدورة","التحاق 50% من طلاب المدرسة بالدورة","50","pct","up","رائد النشاط","المعلمون","4 أسابيع في الفصل الأول","4 أسابيع (لقاء أسبوعي)","أدوات القياس ونتائجها، كشوف الحضور"],
+ ["رفع نواتج التعلم (الاختبارات الوطنية)","برامج التحسين","التهيئة الإرشادية للاختبارات الوطنية","تحليل نتائج الاختبارات الوطنية للعام السابق وترتيب الأولويات حسب المجالات الفرعية الأضعف؛حصر الطلاب في المستويات المنخفضة وبناء خطة فردية لكل طالب مع معلمي التخصص؛تنفيذ اختبارات تجريبية شهرية ورصد نتائجها؛التهيئة النفسية للطلاب وتحفيزهم وتكريم المتقدمين والتواصل مع أولياء أمورهم","طلاب الصفوف المستهدفة بالاختبارات الوطنية","الفصول / مصادر التعلم","نسبة الإتقان في الاختبارات الوطنية","رفع نسبة الإتقان في المجالات المستهدفة عن العام السابق","","pct","up","معلمو المواد المستهدفة","مدير المدرسة، الوكيل، الموجه الطلابي","من الأسبوع الثالث في الفصل الأول حتى موعد الاختبارات الوطنية، باختبار تجريبي شهري","الفصلان الدراسيان","تحليل النتائج، الخطط الفردية، نتائج الاختبارات التجريبية"],
+ ["لوحة المؤشرات وقياس الأثر","برامج التحسين","لوحة مؤشرات السلوك والمواظبة، قياس أثر البرامج","تحديد خط أساس لنسبة الغياب من نظام نور خلال الشهر الأول؛رصد الغياب والتأخر والمخالفات أسبوعيًا؛بناء أدوات قياس قبلي وبعدي موحدة للبرامج وربطها بملف المتابعة؛عرض المؤشرات وأثر البرامج على اللجنة المختصة شهريًا واتخاذ القرارات","جميع الطلاب والبرامج","المدرسة (رقمي)","نسبة البرامج المقاس أثرها","إصدار 100% من التقارير وقياس أثر 80% من البرامج","80","pct","up","الوكيل","لجنة التوجيه الطلابي","خط الأساس في الشهر الأول، ثم تقرير أسبوعي وعرض شهري","العام الدراسي","التقارير الأسبوعية، روابط النماذج، محاضر اللجنة"],
+ ["أسرة شريكة","برامج التحسين","إطار توثيق علاقة الأسرة مع المدرسة","تشكيل مجلس أولياء الأمور واعتماد خطة اجتماعاته؛تنظيم يوم مفتوح كل فصل ولقاءات قصيرة عن قضايا يختارها أولياء الأمور؛تفعيل قنوات التواصل (منصة مدرستي، الرسائل) واستبانة احتياجات الأسر؛تكريم أولياء الأمور الأكثر تفاعلًا","أولياء الأمور","قاعة المدرسة","نسبة حضور ومشاركة أولياء الأمور","حضور 40% من أولياء الأمور فأكثر","40","pct","up","الموجه الطلابي","مدير المدرسة، الوكيل، مجلس أولياء الأمور","يوم مفتوح في كل فصل، واجتماع مجلس أولياء الأمور مرة كل فصل","العام الدراسي","كشوف الحضور، نتائج الاستبانة، صور التوثيق"],
+ ["رعاية الطلاب المستفيدين من النقل المدرسي","برامج التحسين","","حصر الطلاب المستفيدين من النقل وربطهم بمسارات الحافلات؛رصد غيابهم وتأخرهم بشكل منفصل وربطه بانتظام الحافلات؛رفع ملاحظات النقل موثقة لإدارة المدرسة والجهة المختصة؛التواصل مع أولياء الأمور وإيجاد بدائل للتعويض الدراسي عند تعطل النقل","الطلاب المستفيدون من النقل المدرسي","المدرسة","نسبة انخفاض غياب الطلاب المستهدفين عن خط الأساس","خفض غياب الطلاب المستهدفين 20% عن خط الأساس","20","pct","down","مسؤول النقل المدرسي","مدير المدرسة، الوكيل، الموجه الطلابي","الحصر في الأسبوع الأول من الفصل الأول، والمتابعة الأسبوعية طوال العام","العام الدراسي","كشف الطلاب، سجل الغياب، مخاطبات النقل"],
+ ["شركاء النجاح","برامج التحسين","","حصر الجهات المجتمعية ذات العلاقة (صحية، أمنية، مهنية، خيرية)؛مخاطبة الجهات لعقد شراكات أو برامج مشتركة؛تنفيذ برامج مشتركة داعمة لخطة المدرسة؛توثيق الشراكات وتقييمها وشكر الشركاء","منسوبو المدرسة والطلاب","المدرسة / مقر الجهة الشريكة","عدد الشراكات المفعلة خلال العام","تفعيل 3 شراكات مجتمعية على الأقل","3","num","up","الموجه الطلابي، الموجه الصحي","مدير المدرسة، رائد النشاط","المخاطبات في الأسابيع 2–6 من الفصل الأول، وتنفيذ البرامج المشتركة خلال الفصلين","العام الدراسي","خطابات الشراكة، تقارير البرامج المشتركة، شهادات الشكر"],
+ ["صناعة المنجز","برامج التحسين","","حصر الطلاب الموهوبين والمتميزين؛إعداد تقويم بالمسابقات الوطنية (موهبة، الأولمبياد، مسابقات الوزارة والإدارة)؛تدريب الطلاب المرشحين بالتعاون مع معلمي التخصص واستثمار المعامل؛توثيق المشاركات والمنجزات ونشرها وتكريم المشاركين","الطلاب الموهوبون والمتميزون","معمل العلوم / معمل الحاسب","عدد المشاركات الخارجية","المشاركة في 4 مسابقات خارجية وتحقيق منجز واحد على الأقل","4","num","up","رائد النشاط، معلم الموهوبين","الموجه الطلابي، معلمو العلوم والحاسب، مدير المدرسة","الحصر في الفصل الأول، والتدريب والمشاركة وفق مواعيد المسابقات","العام الدراسي","كشوف المشاركين، شهادات المشاركة، صور التوثيق"],
+ ["تمكين المعلمين في التعامل السلوكي","برامج التحسين","","إعداد دليل إجرائي مختصر لقواعد السلوك والمواظبة؛تنفيذ ورشة عن الإدارة الصفية والتعامل مع السلوكيات؛تفعيل مجتمع تعلم مهني لتبادل الخبرات؛قياس رضا المعلمين وأثر الورش","المعلمون","قاعة المدرسة","نسبة حضور المعلمين ورضاهم عن البرنامج","حضور 90% من المعلمين ورضا 85% فأعلى","90","pct","up","الوكيل، لجنة الانضباط","مدير المدرسة، لجنة التوجيه الطلابي","الورشة في الأسبوع الثالث من الفصل الأول، ولقاء مجتمع التعلم شهريًا","يوم تدريبي + لقاءات شهرية","الدليل الإجرائي، كشوف الحضور، استبانة الرضا"],
+ ["المبادرات","برامج التحسين","","التخطيط للمبادرة واعتمادها؛التوعية من خلال الإعلان في الإذاعة ووسائل التواصل؛متابعة التنفيذ؛قياس أثر المبادرة؛التقييم","جميع الطلاب","المدرسة","نسبة المبادرات المحققة لأثرها","تنفيذ 100% من المبادرات المعتمدة وتحقيق أثر إيجابي في 80% منها","80","pct","up","المعلمون، رائد النشاط","مدير المدرسة، الوكيل، الموجه الطلابي","طرح المبادرات واعتمادها في الأسبوع الثالث من كل فصل، والتنفيذ خلال الفصل، وقياس الأثر في نهايته","فصل دراسي لكل مبادرة","خطة كل مبادرة، صور التنفيذ والإعلان، تقرير قياس الأثر"]
+];
+const STRAT = {
+  so:{n:"هجومية (S × O)", d:"استثمار نقاط القوة لاغتنام الفرص المتاحة وصناعة منجزات للمدرسة"},
+  wo:{n:"علاجية (W × O)", d:"توظيف الفرص المتاحة لمعالجة نقاط الضعف"},
+  st:{n:"دفاعية (S × T)", d:"استثمار نقاط القوة للحد من أثر التهديدات"},
+  wt:{n:"تحسينية (W × T)", d:"معالجة نقاط الضعف وتقليل أثر التهديدات"}
+};
+const SW_NAMES = {s:"نقاط القوة (S)", w:"نقاط الضعف (W)", o:"الفرص (O)", t:"التهديدات (T)"};
+const GRADES1 = {"ابتدائي":"الصف الأول الابتدائي","متوسط":"الصف الأول المتوسط","ثانوي":"الصف الأول الثانوي"};
+const GRADESL = {"ابتدائي":"الصف السادس الابتدائي","متوسط":"الصف الثالث المتوسط","ثانوي":"الصف الثالث الثانوي"};
+/* صيغ المسميات لمدارس البنات */
+const GIRLS = [["مدير المدرسة","مديرة المدرسة"],["الموجه الطلابي","الموجهة الطلابية"],["الموجه الصحي","الموجهة الصحية"],["رائد النشاط","رائدة النشاط"],["الوكيل","الوكيلة"],["معلمو","معلمات"],["معلم الحاسب","معلمة الحاسب"],["معلم التربية البدنية","معلمة التربية البدنية"],["معلم التربية الفنية","معلمة التربية الفنية"],["معلم الموهوبين","معلمة الموهوبات"],["المعلمون","المعلمات"],["المعلمين","المعلمات"],["الطلاب","الطالبات"],["طلاب","طالبات"],["الطالب","الطالبة"],["المتفوقون","المتفوقات"],["الخريجين","الخريجات"],["الخريجون","الخريجات"],["المستجدين","المستجدات"],["المستجدون","المستجدات"],["الموهوبين","الموهوبات"],["الموهوبون","الموهوبات"],["المتميزين","المتميزات"],["المتميزون","المتميزات"],["الأيتام","اليتيمات"],["أبنائهم","بناتهم"]];
+
+/* ===================== الحالة والتخزين ===================== */
+function blank(){
+  return {v:1,
+    school:{admin:"",sector:"",hdr:"",name:"",stage:"",gender:"",year:"1448",principal:"",supervisor:""},
+    an:{src:"",s:[],w:[],o:[],t:[]},
+    base:[],
+    strat:{so:"",wo:"",st:"",wt:""},
+    progs:[],
+    step:0};
+}
+function load(){
+  let d=null; try{ d=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){ d=null; }
+  const b=blank(); if(!d||typeof d!=="object") return b;
+  for(const k in b){ if(d[k]===undefined||d[k]===null) d[k]=b[k]; }
+  for(const k in b.school){ if(d.school[k]===undefined) d.school[k]=b.school[k]; }
+  if(typeof d.an!=="object") d.an=b.an;
+  for(const k of ["s","w","o","t"]){ if(!Array.isArray(d.an[k])) d.an[k]=[]; d.an[k]=d.an[k].map(x=>typeof x==="string"?{id:uid(),t:x}:x).filter(x=>x&&typeof x==="object"); }
+  if(typeof d.an.src!=="string") d.an.src="";
+  if(!Array.isArray(d.base)) d.base=[];
+  if(!d.strat||typeof d.strat!=="object") d.strat=b.strat;
+  if(!Array.isArray(d.progs)) d.progs=[];
+  d.progs.forEach(p=>{ const z=newProg(); for(const k in z){ if(p[k]===undefined||p[k]===null) p[k]=z[k]; } if(!Array.isArray(p.sw)) p.sw=[]; });
+  if(!(d.step>=0 && d.step<5)) d.step=0;
+  return d;
+}
+function uid(){ return Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4); }
+let S=load(), saveT=null;
+function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{ S.updated=new Date().toISOString(); localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){ alert("تعذر الحفظ في المتصفح: "+e.message); } renderBackupWarn(); markSteps(); },250); }
+function newProg(){ return {id:uid(),name:"",dom:"",comps:"",acts:"",grp:"",place:"",kpi:"",target:"",tval:"",kind:"pct",dir:"up",resp:"",sup:"",time:"",dur:"",budget:BUDGET,ev:"",sw:[],strat:"",ind:"",src:""}; }
+
+/* ===================== أدوات مساعدة ===================== */
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function getPath(p){ return p.split(".").reduce((o,k)=>o==null?undefined:o[k],S); }
+function setPath(p,v){ const ks=p.split("."); let o=S; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null||typeof o[ks[i]]!=="object") o[ks[i]]={}; o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
+function inp(path,ph,extra){ const v=getPath(path); return `<input data-k="${path}" value="${esc(v==null?"":v)}" placeholder="${esc(ph||"")}" ${extra||""}>`; }
+function sel(path,opts,ph){ const v=getPath(path)||""; return `<select data-k="${path}"><option value="">${esc(ph||"— اختر —")}</option>${opts.map(o=>{ const [val,lab]=Array.isArray(o)?o:[o,o]; return `<option value="${esc(val)}"${val===v?" selected":""}>${esc(lab)}</option>`; }).join("")}</select>`; }
+function ta(path,ph,h){ const v=getPath(path); return `<textarea data-k="${path}" placeholder="${esc(ph||"")}"${h?` style="min-height:${h}px"`:""}>${esc(v==null?"":v)}</textarea>`; }
+function field(label,html){ return `<div><label class="lb">${label}</label>${html}</div>`; }
+function lines(t){ return String(t||"").split(/\n|؛/).map(x=>x.trim().replace(/^\d+\s*[-–.)]\s*/,"")).filter(Boolean); }
+function parts(t){ return String(t||"").split(/\n|،|,/).map(x=>x.trim()).filter(Boolean); }
+function toast(m){ const t=document.getElementById("pnToast"); if(t){ t.textContent=m; t.classList.add("show"); clearTimeout(toast._h); toast._h=setTimeout(()=>t.classList.remove("show"),3200); } }
+function readTool(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+function girls(){ return S.school.gender==="بنات"; }
+function gtx(t){
+  let s=String(t||"").replace(/\{g1\}/g,GRADES1[S.school.stage]||"الصف الأول").replace(/\{gL\}/g,GRADESL[S.school.stage]||"الصف الأخير في المرحلة");
+  if(!girls()) return s;
+  GIRLS.forEach(([a,b])=>{ s=s.replace(new RegExp(`(^|[\\s،,(/–-])${a}(?=$|[\\s،,.)/–-])`,"g"),`$1${b}`); });
+  return s;
+}
+function domIdx(d){ const i=DOMS.indexOf(d); return i<0?DOMS.length:i; }
+function sortProgs(){ S.progs.sort((a,b)=>domIdx(a.dom)-domIdx(b.dom)); }
+function swItem(id){ for(const k of ["s","w","o","t"]){ const x=S.an[k].find(i=>i.id===id); if(x) return {k,x}; } return null; }
+function stratOf(p){
+  if(p.strat && STRAT[p.strat]) return p.strat;
+  const ks=(p.sw||[]).map(swItem).filter(Boolean).map(r=>r.k);
+  const s=ks.includes("s"), w=ks.includes("w"), o=ks.includes("o"), t=ks.includes("t");
+  if(w&&o) return "wo"; if(w&&t) return "wt"; if(s&&o) return "so"; if(s&&t) return "st";
+  if(w) return "wo"; if(s||o) return "so"; if(t) return "st"; return "";
+}
+function swLabel(p){ return (p.sw||[]).map(swItem).filter(Boolean).map(r=>`${r.x.t.replace(/[.\s]+$/,"")} (${r.k.toUpperCase()})`).join(" + "); }
+function hasData(){ return !!(S.school.name || S.progs.length || ["s","w","o","t"].some(k=>S.an[k].length)); }
+
+/* ===================== الخطوات ===================== */
+const STEPS=[{t:"البيانات الأساسية",r:viewBasic},{t:"تحليل الواقع",r:viewAnalysis},{t:"البرامج",r:viewProgs},{t:"الاستراتيجيات",r:viewStrat},{t:"المراجعة والطباعة",r:viewPrint}];
+function stepDone(i){
+  switch(i){
+    case 0: return !!(S.school.name && S.school.stage);
+    case 1: return ["s","w","o","t"].some(k=>S.an[k].length);
+    case 2: return S.progs.length>0;
+    case 3: return S.progs.some(p=>stratOf(p));
+    default: return false;
+  }
+}
+function markSteps(){ document.querySelectorAll(".step").forEach((b,i)=>{ b.classList.toggle("done",stepDone(i)); b.classList.toggle("active",i===S.step); }); }
+function renderSteps(){ document.getElementById("steps").innerHTML=STEPS.map((s,i)=>`<button class="step" data-step="${i}"><span class="n">${i+1}</span>${s.t}</button>`).join(""); markSteps(); }
+function go(i){ S.step=Math.max(0,Math.min(STEPS.length-1,i)); save(); render(); window.scrollTo({top:0,behavior:"smooth"}); }
+function navBtns(){ return `<div class="navbtns">${S.step>0?`<button class="btn light" data-go="${S.step-1}">→ السابق</button>`:"<span></span>"}${S.step<STEPS.length-1?`<button class="btn primary" data-go="${S.step+1}">التالي ←</button>`:""}</div>`; }
+function render(){ markSteps(); document.getElementById("view").innerHTML=STEPS[S.step].r()+navBtns(); }
+
+/* ===================== 1) البيانات الأساسية ===================== */
+function viewBasic(){
+  const imp=readTool("IMPPLAN_V1"), s="school.";
+  return `<div class="card" style="border:2px dashed var(--gold)"><h2>ابدأ من أداة «تحليل الواقع وخطة التحسين»</h2>
+    <p class="hint">إن كنت استخدمت أداة تحليل الواقع وخطة التحسين على هذا الجهاز، تُنسخ منها بيانات المدرسة والتحليل الرباعي ونتائج نافس كمؤشرات خط أساس. النسخ لا يربط الأداتين: ما تعدّله هنا لا يغيّر تلك الأداة.</p>
+    ${imp?`<div class="row"><button class="btn gold" data-act="impAll">⇩ استيراد البيانات والتحليل</button><span class="hint" style="margin:0">${esc((imp.school&&imp.school.name)||"")}</span></div>`:`<p class="note" style="margin:0">لا توجد بيانات محفوظة لأداة «تحليل الواقع وخطة التحسين» على هذا الجهاز. يمكنك إدخال البيانات هنا مباشرة.</p>`}</div>
+  <div class="card"><h2>بيانات الترويسة والمدرسة</h2>
+    <div class="g g3">
+      ${field("إدارة التعليم",inp(s+"admin","مثال: الإدارة العامة للتعليم بالمنطقة الشرقية"))}
+      ${field("القطاع / مكتب التعليم",inp(s+"sector"))}
+      ${field("العام الدراسي (هـ)",inp(s+"year","1448"))}
+      ${field("اسم المدرسة",inp(s+"name"))}
+      ${field("المرحلة",sel(s+"stage",["ابتدائي","متوسط","ثانوي"]))}
+      ${field("جنس المدرسة",sel(s+"gender",["بنين","بنات"]))}
+    </div>
+    <div class="g g2" style="margin-top:12px">${field("سطور إضافية في الترويسة (سطر لكل جهة)",ta(s+"hdr","",54))}</div>
+    <h3>الاعتماد</h3>
+    <div class="g g2">${field(girls()?"اسم مديرة المدرسة":"اسم مدير المدرسة",inp(s+"principal"))}${field("اسم مقدم خدمة دعم التميز المدرسي (إن وجد)",inp(s+"supervisor"))}</div></div>`;
+}
+function importAll(){
+  const d=readTool("IMPPLAN_V1"); if(!d){ alert("لا توجد بيانات لأداة تحليل الواقع وخطة التحسين على هذا الجهاز."); return; }
+  const sc=d.school||{}; let n=0;
+  ["admin","sector","hdr","name","stage","gender","year","principal"].forEach(k=>{ if(sc[k] && (!S.school[k] || (k==="year"&&S.school.year==="1448"))){ S.school[k]=sc[k]; n++; } });
+  const sw=d.swot||{}, has=["s","w","o","t"].some(k=>S.an[k].length);
+  const any=["s","w","o","t"].some(k=>Array.isArray(sw[k])&&sw[k].some(x=>String(x||"").trim()));
+  if(any && (!has || confirm("يوجد تحليل رباعي في هذه الأداة. استبداله بالتحليل المستورد؟"))){
+    ["s","w","o","t"].forEach(k=>{ S.an[k]=(Array.isArray(sw[k])?sw[k]:[]).map(x=>String(x||"").trim()).filter(Boolean).map(t=>({id:uid(),t})); });
+    S.progs.forEach(p=>p.sw=[]);
+  }
+  addNafsBase(d,true);
+  save(); render(); toast("تم الاستيراد — راجع البيانات والتحليل");
+}
+function addNafsBase(d,silent){
+  d=d||readTool("IMPPLAN_V1"); const v=(d&&d.nafs&&d.nafs.vals)||{}; const nm={read:"القراءة",math:"الرياضيات",sci:"العلوم"}; let n=0;
+  for(const k in nm){ const g=v[k]&&v[k].g; if(g===undefined||g===null||String(g).trim()==="") continue;
+    const label=`نسبة الإتقان في الاختبارات الوطنية — ${nm[k]}`;
+    if(S.base.some(b=>b.k===label)) continue;
+    S.base.push({id:uid(),k:label,v:`${g}%`,src:"بطاقة نافس"}); n++; }
+  if(!silent){ save(); render(); toast(n?`أُضيف ${n} مؤشر من نتائج نافس`:"لا توجد نتائج نافس جديدة في أداة خطة التحسين"); }
+}
+
+/* ===================== 2) تحليل الواقع ===================== */
+function swBox(k,cls){
+  const arr=S.an[k];
+  return `<div class="listbox ${cls}"><div class="row between"><h3>${SW_NAMES[k]} <small class="hint">(${arr.length})</small></h3><button class="btn light sm" data-act="swAdd" data-k="${k}">+ بند</button></div>
+    ${arr.map((x,i)=>`<div class="li"><textarea data-k="an.${k}.${i}.t">${esc(x.t)}</textarea><button class="btn danger" data-act="swDel" data-k="${k}" data-i="${i}">✕</button></div>`).join("")||`<p class="hint">لا توجد بنود.</p>`}</div>`;
+}
+function viewAnalysis(){
+  return `<div class="card"><h2>تحليل واقع المدرسة (SWOT)</h2>
+    <p class="hint">يُفضل أن يكون التحليل مختصرًا (4–6 بنود لكل قسم). تُربط البرامج لاحقًا ببنود التحليل لتُبنى الاستراتيجيات تلقائيًا.</p>
+    <div class="row" style="margin-bottom:10px">${readTool("IMPPLAN_V1")?`<button class="btn light" data-act="impSwot">⇩ استيراد التحليل الرباعي من أداة خطة التحسين</button>`:""}</div>
+    ${field("مصادر التحليل",ta("an.src","مثال: تقرير التقويم المدرسي، بطاقة نافس، بيانات المدرسة للعام الحالي",50))}
+    <div class="sw" style="margin-top:12px">${swBox("s","s")}${swBox("w","w")}${swBox("o","o")}${swBox("t","t")}</div></div>
+  <div class="card"><div class="row between"><h2 style="margin:0">مؤشرات خط الأساس</h2>
+    <div class="row">${readTool("IMPPLAN_V1")?`<button class="btn light sm" data-act="nafsBase">⇩ نتائج نافس من أداة خطة التحسين</button>`:""}<button class="btn light sm" data-act="baseAdd">+ مؤشر</button></div></div>
+    <p class="hint" style="margin-top:8px">القيم التي تُقاس بها البرامج في نهاية العام: نتائج نافس، نسب الغياب والتأخر، حضور أولياء الأمور، عدد الشراكات…</p>
+    ${S.base.length?`<div class="scroll"><table class="tbl"><thead><tr><th>المؤشر</th><th style="width:22%">القيمة</th><th style="width:24%">المصدر</th><th style="width:60px"></th></tr></thead><tbody>
+    ${S.base.map((b,i)=>`<tr><td>${inp(`base.${i}.k`)}</td><td>${inp(`base.${i}.v`)}</td><td>${inp(`base.${i}.src`)}</td><td class="num"><button class="btn danger" data-act="baseDel" data-i="${i}">حذف</button></td></tr>`).join("")}
+    </tbody></table></div>`:`<p class="hint">لا توجد مؤشرات.</p>`}</div>`;
+}
+function importSwot(){
+  const d=readTool("IMPPLAN_V1"), sw=(d&&d.swot)||{};
+  if(!["s","w","o","t"].some(k=>Array.isArray(sw[k])&&sw[k].length)){ alert("لا يوجد تحليل رباعي في أداة خطة التحسين."); return; }
+  const has=["s","w","o","t"].some(k=>S.an[k].length);
+  const rep=!has || confirm("موافق = استبدال التحليل الحالي بالمستورد.\nإلغاء = إضافة البنود الجديدة إلى التحليل الحالي.");
+  ["s","w","o","t"].forEach(k=>{
+    const src=(Array.isArray(sw[k])?sw[k]:[]).map(x=>String(x||"").trim()).filter(Boolean);
+    if(rep){ const old=S.an[k].map(x=>x.id); S.an[k]=[]; S.progs.forEach(p=>p.sw=p.sw.filter(id=>old.indexOf(id)<0)); }
+    src.forEach(t=>{ if(!S.an[k].some(x=>x.t===t)) S.an[k].push({id:uid(),t}); });
+  });
+  save(); render(); toast("تم استيراد التحليل الرباعي");
+}
+
+/* ===================== 3) البرامج ===================== */
+function bankProg(i){
+  const b=BANK[i], p=newProg();
+  Object.assign(p,{name:b[0],dom:b[1],comps:gtx(b[2]).split("، ").join("\n"),acts:b[3].split("؛").map(gtx).join("\n"),grp:gtx(b[4]),place:b[5],kpi:gtx(b[6]),target:gtx(b[7]),tval:b[8],kind:b[9],dir:b[10],resp:gtx(b[11]),sup:gtx(b[12]),time:b[13],dur:b[14],ev:b[15],src:"bank"});
+  return p;
+}
+function bankSelect(){
+  const used=S.progs.map(p=>p.name);
+  return `<select id="bankSel" style="width:auto;max-width:100%"><option value="">— اختر برنامجًا من البنك —</option>${DOMS.map(d=>`<optgroup label="${esc(d)}">${BANK.map((b,i)=>b[1]===d?`<option value="${i}">${esc(b[0])}${used.indexOf(b[0])>-1?" ✓":""}</option>`:"").join("")}</optgroup>`).join("")}</select>`;
+}
+function actNames(){ const d=readTool("ACTPLAN_V1"); if(!d||!Array.isArray(d.entries)) return []; const out=[]; d.entries.forEach(e=>{ if(e&&e.name&&out.indexOf(e.name)<0) out.push(e.name); }); return out; }
+function indOpts(){ return ETEC.map(e=>[e[0],`${e[0]} — ${e[1]}`]); }
+function progCard(p,i){
+  const st=stratOf(p), acts=actNames(), P="progs."+i+".";
+  const chip=(k,x)=>{ const on=p.sw.indexOf(x.id)>-1; return `<button class="opt${on?" on":""}" data-act="swLink" data-i="${i}" data-id="${x.id}" title="${esc(x.t)}">${k.toUpperCase()}: ${esc(x.t.length>60?x.t.slice(0,60)+"…":x.t)}</button>`; };
+  const anyAn=["s","w","o","t"].some(k=>S.an[k].length);
+  return `<details class="card pcard"${p._open?" open":""} data-pid="${p.id}"><summary><span class="pn">${i+1}</span><b>${esc(p.name||"برنامج جديد")}</b>
+      <span class="tag">${esc(p.dom||"بدون مجال")}</span>${p.src==="imp"?'<span class="tag opp">من خطة التحسين</span>':""}${st?`<span class="tag st-${st}">${esc(STRAT[st].n)}</span>`:'<span class="tag warn">غير مرتبط بالتحليل</span>'}</summary>
+    <div class="g g2" style="margin-top:12px">
+      ${field("اسم البرنامج",inp(P+"name"))}
+      ${field("المجال",`<input data-k="${P}dom" value="${esc(p.dom)}" list="domList" placeholder="اختر أو اكتب">`)}
+      ${field("مكونات البرنامج (مكوّن في كل سطر) — اختياري",ta(P+"comps","البرامج الوزارية أو الفرعية المدمجة في هذا البرنامج",60))}
+      ${field("إجراءات التنفيذ (إجراء في كل سطر)",ta(P+"acts","",96))}
+      ${field("الفئة المستهدفة",inp(P+"grp"))}
+      ${field("مكان التنفيذ المقترح",inp(P+"place"))}
+      ${field("مؤشر الأداء (KPI)",inp(P+"kpi"))}
+      ${field("القيمة المستهدفة خلال العام",inp(P+"target"))}
+    </div>
+    <div class="g g3" style="margin-top:12px">
+      ${field("المستهدف الرقمي (للمتابعة)",inp(P+"tval","مثال: 90",'inputmode="decimal"'))}
+      ${field("نوع المستهدف",sel(P+"kind",[["pct","نسبة %"],["num","عدد"]],"—"))}
+      ${field("اتجاه المؤشر",sel(P+"dir",[["up","زيادة"],["down","خفض"]],"—"))}
+    </div>
+    <div class="g g2" style="margin-top:12px">
+      ${field("المسؤول عن التنفيذ (بالمسمى الوظيفي)",inp(P+"resp"))}
+      ${field("مساند التنفيذ (الجهات المشاركة)",inp(P+"sup"))}
+      ${field("وقت التنفيذ",inp(P+"time"))}
+      ${field("مدة التنفيذ",inp(P+"dur"))}
+      ${field("الميزانية التقديرية / مصدر التمويل",inp(P+"budget"))}
+      ${field("شواهد التنفيذ",inp(P+"ev"))}
+    </div>
+    <h3>الارتباط بتحليل الواقع <small class="hint">(اختر بندًا أو أكثر — يحدد نوع الاستراتيجية)</small></h3>
+    ${anyAn?["s","w","o","t"].map(k=>S.an[k].length?`<div class="opts">${S.an[k].map(x=>chip(k,x)).join("")}</div>`:"").join(""):`<p class="hint">أضف بنود التحليل في خطوة «تحليل الواقع» أولًا.</p>`}
+    <div class="g g2" style="margin-top:6px">
+      ${field("نوع الاستراتيجية",sel(P+"strat",Object.keys(STRAT).map(k=>[k,STRAT[k].n]),`تلقائي${st&&!p.strat?` (${STRAT[st].n})`:""}`))}
+      ${field("مؤشر التقويم المدرسي المرتبط (اختياري)",sel(P+"ind",indOpts(),"— غير مرتبط —"))}
+    </div>
+    ${acts.length?`<div class="row" style="margin-top:10px"><label class="lb" style="margin:0">إضافة مكوّن من «خطة النشاط»:</label><select data-act-sel="actComp" data-i="${i}" style="width:auto;max-width:100%"><option value="">— اختر —</option>${acts.map(n=>`<option>${esc(n)}</option>`).join("")}</select></div>`:""}
+    <div class="row" style="margin-top:12px;justify-content:flex-end">
+      ${i>0?`<button class="btn light sm" data-act="pUp" data-i="${i}">▲</button>`:""}${i<S.progs.length-1?`<button class="btn light sm" data-act="pDown" data-i="${i}">▼</button>`:""}
+      <button class="btn light sm" data-act="pDup" data-i="${i}">نسخ</button><button class="btn danger" data-act="pDel" data-i="${i}">حذف البرنامج</button></div>
+  </details>`;
+}
+function viewProgs(){
+  const imp=readTool("IMPPLAN_V1"), impN=imp&&imp.plan&&Array.isArray(imp.plan.rows)?imp.plan.rows.length:0;
+  const cnt=DOMS.map(d=>[d,S.progs.filter(p=>p.dom===d).length]).filter(x=>x[1]);
+  let h=`<div class="card"><h2>برامج الخطة</h2>
+    <p class="hint">البرنامج المشترك بين أكثر من جهة يُكتب مرة واحدة: الجهة الأساسية في «المسؤول عن التنفيذ» والبقية في «مساند التنفيذ». والبرامج الوزارية الصغيرة تُجمع في «مكونات البرنامج» بدل إضافتها برامج مستقلة.</p>
+    <div class="row">${bankSelect()}<button class="btn gold" data-act="bankAdd">+ إضافة من البنك</button><button class="btn light" data-act="bankAll">إضافة كل البنك</button><button class="btn light" data-act="pAdd">+ برنامج فارغ</button>
+      ${impN?`<button class="btn light" data-act="impProgs">⇩ برامج خطة التحسين (${impN})</button>`:""}</div>
+    ${S.progs.length?`<div class="row" style="margin-top:10px"><span class="lv na" style="background:#5c7180">عدد البرامج: ${S.progs.length}</span>${cnt.map(c=>`<span class="tag">${esc(c[0])}: ${c[1]}</span>`).join("")}
+      <button class="btn light sm" data-act="pSort">ترتيب حسب المجال</button><button class="btn light sm" data-act="pOpenAll">فتح الكل</button><button class="btn light sm" data-act="pCloseAll">طي الكل</button></div>`:""}</div>
+    <datalist id="domList">${DOMS.map(d=>`<option value="${esc(d)}">`).join("")}</datalist>`;
+  if(!S.progs.length) h+=`<div class="card"><p class="hint" style="margin:0">لا توجد برامج بعد. ابدأ بالإضافة من البنك ثم عدّل البرامج بما يناسب مدرستك.</p></div>`;
+  S.progs.forEach((p,i)=>h+=progCard(p,i));
+  return h;
+}
+function impProgs(){
+  const d=readTool("IMPPLAN_V1"), rows=(d&&d.plan&&Array.isArray(d.plan.rows))?d.plan.rows:[];
+  if(!rows.length){ alert("لا توجد صفوف في استمارة (1) بأداة خطة التحسين."); return; }
+  let n=0;
+  rows.forEach(r=>{
+    const name=String(r.el||"").trim(); if(!name || S.progs.some(p=>p.name===name)) return;
+    const p=newProg(), need=String(r.need||""), resp=String(r.resp||"");
+    const m=need.match(/المستهدف:\s*(.+?)(?:،\s*ورفع نسبة المؤشر|\.\s*$|$)/);
+    const lead=resp.match(/المسؤول(?: الأول)?:\s*([^.]+)\./);
+    const others=[]; resp.replace(/(?:التنفيذ|المتابعة|الدعم|الشراكة|المشاركة|الفريق):\s*([^.]+)\./g,(_,x)=>{ others.push(x.trim()); return ""; });
+    Object.assign(p,{name, dom:"برامج التحسين", acts:lines(r.act).join("\n"), grp:"", place:"المدرسة",
+      kpi:r.ind?`نسبة المؤشر (${String(r.ind).replace(/^E:/,"")}) في التقويم المدرسي`:"نسبة تحقق المستهدف", target:m?m[1].trim():"",
+      tval:"", kind:"pct", dir:"up", resp:lead?lead[1].trim():resp, sup:others.join("، "), time:String(r.dur||"").replace(/\n/g," "), dur:"", ev:"", ind:String(r.ind||"").replace(/^E:/,""), src:"imp"});
+    S.progs.push(p); n++;
+  });
+  sortProgs(); save(); render(); toast(n?`أُضيف ${n} برنامجًا من خطة التحسين — أكمل الفئة المستهدفة والمستهدف الرقمي`:"برامج خطة التحسين مضافة مسبقًا");
+}
+
+/* ===================== 4) الاستراتيجيات ===================== */
+function viewStrat(){
+  const groups={so:[],wo:[],st:[],wt:[]}, none=[];
+  S.progs.forEach(p=>{ const s=stratOf(p); if(s) groups[s].push(p); else none.push(p); });
+  let h=`<div class="card"><h2>الاستراتيجيات المنبثقة من التحليل وربطها بالبرامج</h2>
+    <p class="hint">تُوزَّع البرامج تلقائيًا حسب بنود التحليل المرتبطة بها: ضعف + فرصة = علاجية، ضعف + تهديد = تحسينية، قوة + فرصة = هجومية، قوة + تهديد = دفاعية. يمكنك تعديل نص كل استراتيجية، وتغيير نوع أي برنامج من بطاقته.</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th style="width:150px">نوع الاستراتيجية</th><th>الاستراتيجية</th><th style="width:34%">البرامج المرتبطة في الخطة</th></tr></thead><tbody>
+    ${Object.keys(STRAT).map(k=>`<tr><td><b>${STRAT[k].n}</b></td><td>${ta("strat."+k,STRAT[k].d,54)}</td><td>${groups[k].map(p=>esc(p.name)).join("، ")||'<span class="hint">—</span>'}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+  if(none.length) h+=`<div class="card"><div class="note" style="margin:0"><b>برامج غير مرتبطة بالتحليل (${none.length}):</b> ${none.map(p=>esc(p.name||"بدون اسم")).join("، ")}. اربطها ببنود التحليل من بطاقة كل برنامج في خطوة «البرامج» حتى تظهر في جدول الاستراتيجيات.</div></div>`;
+  return h;
+}
+
+/* ===================== 5) المراجعة والطباعة ===================== */
+function people(){
+  const set=[]; S.progs.forEach(p=>parts(p.resp+"،"+p.sup).forEach(x=>{ x=x.replace(/^[-–\s]+|[-–\s]+$/g,""); if(x && set.indexOf(x)<0) set.push(x); })); return set;
+}
+function checks(){
+  const out=[], empty=S.progs.filter(p=>!p.kpi||!p.target||!p.resp);
+  if(!S.school.name) out.push(["no","اسم المدرسة غير مدخل"]);
+  if(!["s","w","o","t"].every(k=>S.an[k].length)) out.push(["no","أحد أقسام التحليل الرباعي فارغ"]);
+  if(!S.progs.length) out.push(["no","لا توجد برامج"]);
+  if(empty.length) out.push(["no",`${empty.length} برنامج ينقصه المؤشر أو القيمة المستهدفة أو المسؤول: ${empty.map(p=>esc(p.name||"بدون اسم")).join("، ")}`]);
+  const nolink=S.progs.filter(p=>!stratOf(p)).length; if(nolink) out.push(["no",`${nolink} برنامج غير مرتبط بالتحليل`]);
+  const notv=S.progs.filter(p=>String(p.tval).trim()==="").length; if(notv) out.push(["no",`${notv} برنامج بلا مستهدف رقمي (يلزم لاحقًا للمتابعة)`]);
+  if(!out.length) out.push(["ok","الخطة مكتملة العناصر"]);
+  return out;
+}
+function viewPrint(){
+  const ppl=people();
+  return `<div class="card"><h2>التحقق من اكتمال الخطة</h2><ul class="check">${checks().map(c=>`<li class="${c[0]}">${c[0]==="ok"?"✓":"•"} ${c[1]}</li>`).join("")}</ul></div>
+  <div class="card"><h2>الطباعة (A4)</h2>
+    <div class="g g2">
+      <div><label class="lb">الأجزاء</label>
+        <label class="ckl"><input type="checkbox" id="pCover" checked> الغلاف</label>
+        <label class="ckl"><input type="checkbox" id="pAn" checked> تحليل الواقع ومؤشرات خط الأساس</label>
+        <label class="ckl"><input type="checkbox" id="pStrat" checked> الاستراتيجيات المنبثقة</label>
+        <label class="ckl"><input type="checkbox" id="pSum" checked> جدول ملخص البرامج</label>
+        <label class="ckl"><input type="checkbox" id="pCards" checked> بطاقات البرامج (الخطة الكاملة)</label>
+        <label class="ckl"><input type="checkbox" id="pSign" checked> الاعتماد</label></div>
+      <div>${field("طباعة برامج جهة محددة فقط",`<select id="pWho"><option value="">جميع البرامج</option>${ppl.map(x=>`<option>${esc(x)}</option>`).join("")}</select>`)}
+        <p class="hint" style="margin-top:6px">تشمل البرامج التي تكون الجهة فيها مسؤولة أو مساندة.</p>
+        ${field("أو مجال محدد",`<select id="pDom"><option value="">جميع المجالات</option>${DOMS.map(d=>`<option>${esc(d)}</option>`).join("")}</select>`)}</div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" data-act="doPrint">🖨️ طباعة</button><button class="btn light" data-act="quickSum">طباعة مختصرة (بدون البطاقات)</button></div></div>
+  <div class="card"><h2>البيانات</h2><p class="hint">البيانات محفوظة في متصفح هذا الجهاز فقط. صدّر نسخة احتياطية دوريًا، ولنقلها إلى جهاز آخر.</p>
+    <div class="row"><button class="btn gold" data-act="backup">💾 النسخ الاحتياطي ونقل البيانات</button><button class="btn danger" data-act="reset" style="padding:9px 14px">مسح جميع بيانات الأداة</button></div></div>`;
+}
+function P(v){ return esc(v==null?"":v); }
+function hdr(){
+  const s=S.school, ls=["المملكة العربية السعودية","وزارة التعليم"];
+  if(s.admin) ls.push(s.admin); (s.hdr||"").split("\n").map(x=>x.trim()).filter(Boolean).forEach(x=>ls.push(x)); if(s.name) ls.push(s.name);
+  return `<div class="ph"><div class="r">${ls.map(esc).join("<br>")}</div><div class="m"><img src="${LOGO}" alt="وزارة التعليم"></div><div class="l"><b>الخطة التشغيلية للبرامج</b><br>العام الدراسي: ${P(s.year)}هـ</div></div>`;
+}
+function pageWrap(inner){ return `<div class="pg">${hdr()}${inner}</div>`; }
+function filtered(){
+  const who=(document.getElementById("pWho")||{}).value||"", dom=(document.getElementById("pDom")||{}).value||"";
+  return {who,dom,list:S.progs.filter(p=>(!dom||p.dom===dom)&&(!who||parts(p.resp+"،"+p.sup).some(x=>x.replace(/^[-–\s]+|[-–\s]+$/g,"")===who)))};
+}
+function printCover(f){
+  const s=S.school;
+  return pageWrap(`<div class="cover"><div class="t">الخطة التشغيلية للبرامج<br><small style="font-size:14pt">البرامج ومؤشرات الأداء</small></div>
+    <div class="f">${P(s.name)}</div><div class="f">العام الدراسي: ${P(s.year)}هـ</div>${f.who||f.dom?`<div class="f" style="color:#1f6fd1">برامج: ${P(f.who||f.dom)}</div>`:""}</div>`);
+}
+function printAnalysis(){
+  const L=k=>S.an[k].length?`<ul class="b">${S.an[k].map(x=>`<li>${P(x.t)}</li>`).join("")}</ul>`:"";
+  let h=`<h1>تحليل واقع المدرسة (SWOT)</h1>${S.an.src?`<p style="margin:0 0 6px"><b>مصادر التحليل:</b> ${P(S.an.src)}</p>`:""}
+    <table class="swot"><tr><th style="width:50%;background:#2e9a48">نقاط القوة (S)</th><th style="background:#2f7fbf">نقاط الضعف (W)</th></tr>
+    <tr><td>${L("s")}</td><td>${L("w")}</td></tr>
+    <tr><th style="background:#c99a1d">الفرص (O)</th><th style="background:#c0392b">التهديدات (T)</th></tr>
+    <tr><td>${L("o")}</td><td>${L("t")}</td></tr></table>`;
+  if(S.base.length) h+=`<h2>مؤشرات خط الأساس</h2><table><thead><tr><th>المؤشر</th><th style="width:24%">القيمة</th><th style="width:26%">المصدر</th></tr></thead><tbody>${S.base.map(b=>`<tr><td>${P(b.k)}</td><td class="c">${P(b.v)}</td><td class="c">${P(b.src)}</td></tr>`).join("")}</tbody></table>`;
+  return pageWrap(h);
+}
+function printStrat(){
+  const g={so:[],wo:[],st:[],wt:[]}; S.progs.forEach(p=>{ const s=stratOf(p); if(s) g[s].push(p.name); });
+  return pageWrap(`<h1>الاستراتيجيات المنبثقة من التحليل وربطها بالبرامج</h1><table><thead><tr><th style="width:18%">نوع الاستراتيجية</th><th>الاستراتيجية</th><th style="width:36%">البرامج المرتبطة في الخطة</th></tr></thead><tbody>
+    ${Object.keys(STRAT).map(k=>`<tr><td class="gy">${STRAT[k].n}</td><td>${P(S.strat[k]||STRAT[k].d)}</td><td>${P(g[k].join("، "))}</td></tr>`).join("")}</tbody></table>`);
+}
+function printSum(list){
+  return pageWrap(`<h1>جدول ملخص البرامج</h1><table class="it"><thead><tr><th style="width:4%">م</th><th style="width:17%">البرنامج</th><th style="width:10%">المجال</th><th style="width:14%">الفئة المستهدفة</th><th style="width:15%">المسؤول عن التنفيذ</th><th>مؤشر الأداء (KPI)</th><th style="width:17%">القيمة المستهدفة</th></tr></thead><tbody>
+    ${list.map(p=>`<tr><td class="c">${S.progs.indexOf(p)+1}</td><td><b>${P(p.name)}</b></td><td class="c">${P(p.dom)}</td><td>${P(p.grp)}</td><td>${P(p.resp)}</td><td>${P(p.kpi)}</td><td>${P(p.target)}</td></tr>`).join("")}</tbody></table>`);
+}
+function printCard(p){
+  const n=S.progs.indexOf(p)+1, acts=lines(p.acts), comps=parts(p.comps), sw=swLabel(p), st=stratOf(p), e=p.ind?ETEC.find(x=>x[0]===p.ind):null;
+  const row=(a,b,c,d)=>c!==undefined?`<tr><td class="lbl">${a}</td><td>${b}</td><td class="lbl">${c}</td><td>${d}</td></tr>`:`<tr><td class="lbl">${a}</td><td colspan="3">${b}</td></tr>`;
+  return `<div class="avoid" style="margin-bottom:8px"><table><tr><th style="text-align:right;font-size:11pt">(${n}) ${P(p.name)}</th><th style="width:30%">${P(p.dom)} │ ${n} من ${S.progs.length}</th></tr></table>
+    <table class="card4"><colgroup><col style="width:17%"><col style="width:33%"><col style="width:17%"><col style="width:33%"></colgroup>
+    ${row("إجراءات التنفيذ",acts.length?acts.map((a,i)=>`${i+1}- ${P(a)}`).join("<br>"):"")}
+    ${comps.length?row("مكونات البرنامج",P(comps.join("، "))):""}
+    ${sw?row("الارتباط بتحليل الواقع",P(sw)+(st?` — <b>${P(STRAT[st].n)}</b>`:"")):""}
+    ${e?row("مؤشر التقويم المدرسي",`${P(e[0])} — ${P(e[1])}`):""}
+    ${row("الفئة المستهدفة",P(p.grp),"مكان التنفيذ المقترح",P(p.place))}
+    ${row("مؤشر الأداء (KPI)",P(p.kpi))}
+    ${row("القيمة المستهدفة خلال العام",P(p.target))}
+    ${row("المسؤول عن التنفيذ",P(p.resp),"مساند التنفيذ",P(p.sup))}
+    ${row("وقت التنفيذ",P(p.time),"مدة التنفيذ",P(p.dur))}
+    ${row("الميزانية التقديرية / مصدر التمويل",P(p.budget),"شواهد التنفيذ",P(p.ev))}
+    </table></div>`;
+}
+function printCards(list){ return list.length?`<div class="pg">${hdr()}<h1>بطاقات البرامج</h1>${list.map(printCard).join("")}</div>`:""; }
+function printSign(){
+  const s=S.school;
+  return pageWrap(`<h1>اعتماد الخطة</h1><table style="margin-top:14mm"><tr><th style="width:50%">مقدم خدمة دعم التميز المدرسي</th><th>${girls()?"مديرة المدرسة":"مدير المدرسة"}</th></tr>
+    <tr><td style="height:12mm"><b>الاسم:</b> ${P(s.supervisor)}</td><td><b>الاسم:</b> ${P(s.principal)}</td></tr>
+    <tr><td style="height:12mm"><b>التوقيع:</b></td><td><b>التوقيع:</b></td></tr>
+    <tr><td style="height:12mm"><b>التاريخ:</b></td><td><b>التاريخ:</b></td></tr></table>`);
+}
+function printNow(full){
+  const on=id=>{ const e=document.getElementById(id); return e&&e.checked; }, f=filtered(), parts2=[];
+  if(!S.progs.length && !hasData()){ alert("لا توجد بيانات للطباعة."); return; }
+  if(on("pCover")) parts2.push(printCover(f));
+  if(on("pAn")) parts2.push(printAnalysis());
+  if(on("pStrat")) parts2.push(printStrat());
+  if(on("pSum") && f.list.length) parts2.push(printSum(f.list));
+  if(full && on("pCards")) parts2.push(printCards(f.list));
+  if(on("pSign")) parts2.push(printSign());
+  if(!parts2.length){ alert("اختر جزءًا واحدًا على الأقل للطباعة."); return; }
+  document.getElementById("printArea").innerHTML=parts2.join("");
+  document.body.classList.add("printing"); setTimeout(()=>window.print(),80);
+}
+window.addEventListener("afterprint",()=>{ document.body.classList.remove("printing"); document.getElementById("printArea").innerHTML=""; });
+function renderBackupWarn(){
+  const box=document.getElementById("backupWarn"); if(!box) return;
+  let last=null; try{ last=localStorage.getItem("portal_lastBackup_operational")||localStorage.getItem("portal_lastBackup_all"); }catch(e){}
+  const stale=hasData() && (!last || (Date.now()-new Date(last).getTime())/86400000>=14);
+  box.innerHTML=stale?`<div class="warnbar">⚠️ ${last?"مضى أكثر من 14 يومًا على آخر نسخة احتياطية.":"لم تصدّر نسخة احتياطية لهذه الأداة بعد."} البيانات محفوظة في متصفح هذا الجهاز فقط.<button class="btn gold sm" data-act="backup">تصدير نسخة الآن</button></div>`:"";
+}
+
+/* ===================== الأحداث ===================== */
+const view=document.getElementById("app");
+function openIds(){ return [...document.querySelectorAll("details.pcard[open]")].map(d=>d.getAttribute("data-pid")); }
+function keepOpen(fn){ const ids=openIds(); fn(); S.progs.forEach(p=>{ if(ids.indexOf(p.id)>-1) p._open=true; }); }
+function onField(e){
+  const t=e.target, k=t.getAttribute&&t.getAttribute("data-k"); if(!k) return;
+  setPath(k,t.value); save();
+  if(e.type==="change" && (/^progs\.\d+\.(name|dom|strat)$/.test(k)||k==="school.gender"||k==="school.stage")){ keepOpen(()=>{}); render(); }
+}
+view.addEventListener("input",onField);
+view.addEventListener("change",onField);
+view.addEventListener("change",e=>{
+  const s=e.target.closest&&e.target.closest("[data-act-sel]"); if(!s||!s.value) return;
+  const i=+s.getAttribute("data-i"), p=S.progs[i];
+  if(parts(p.comps).indexOf(s.value)>-1){ toast("المكوّن موجود"); s.value=""; return; }
+  keepOpen(()=>{ p.comps=(p.comps.trim()?p.comps.trim()+"\n":"")+s.value; }); save(); render(); toast("أُضيف المكوّن");
+});
+view.addEventListener("toggle",e=>{ const d=e.target; if(d&&d.classList&&d.classList.contains("pcard")){ const p=S.progs.find(x=>x.id===d.getAttribute("data-pid")); if(p) p._open=d.open; } },true);
+document.getElementById("steps").addEventListener("click",e=>{ const b=e.target.closest("[data-step]"); if(b) go(+b.getAttribute("data-step")); });
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"); if(g){ go(+g.getAttribute("data-go")); return; }
+  const b=e.target.closest("[data-act]"); if(!b) return;
+  const a=b.getAttribute("data-act"), i=+b.getAttribute("data-i"), k=b.getAttribute("data-k");
+  switch(a){
+    case "impAll": importAll(); return;
+    case "impSwot": importSwot(); return;
+    case "nafsBase": addNafsBase(null,false); return;
+    case "swAdd": S.an[k].push({id:uid(),t:""}); break;
+    case "swDel": { const id=S.an[k][i].id; if(S.progs.some(p=>p.sw.indexOf(id)>-1) && !confirm("هذا البند مرتبط ببرامج. حذفه؟")) return; S.an[k].splice(i,1); S.progs.forEach(p=>p.sw=p.sw.filter(x=>x!==id)); break; }
+    case "baseAdd": S.base.push({id:uid(),k:"",v:"",src:""}); break;
+    case "baseDel": S.base.splice(i,1); break;
+    case "bankAdd": { const v=(document.getElementById("bankSel")||{}).value; if(v===""||v==null){ toast("اختر برنامجًا من القائمة"); return; }
+      const name=BANK[+v][0], ex=S.progs.findIndex(p=>p.name===name);
+      if(ex>-1 && !confirm(`البرنامج «${name}» موجود في الخطة برقم ${ex+1}. إضافة نسخة أخرى؟\n(للبرامج المشتركة أضف الجهة في «مساند التنفيذ» بدل التكرار)`)) return;
+      const p=bankProg(+v); p._open=true; keepOpen(()=>{ S.progs.push(p); sortProgs(); }); toast("أُضيف: "+name+" — عدّله بما يناسب مدرستك"); break; }
+    case "bankAll": { const miss=BANK.map((b,j)=>j).filter(j=>!S.progs.some(p=>p.name===BANK[j][0]));
+      if(!miss.length){ toast("جميع برامج البنك مضافة"); return; }
+      if(!confirm(`ستُضاف ${miss.length} برنامجًا من البنك. احذف ما لا يناسب مدرستك بعد الإضافة. متابعة؟`)) return;
+      miss.forEach(j=>S.progs.push(bankProg(j))); sortProgs(); toast(`أُضيف ${miss.length} برنامجًا`); break; }
+    case "pAdd": { const p=newProg(); p._open=true; keepOpen(()=>S.progs.push(p)); break; }
+    case "impProgs": impProgs(); return;
+    case "pDel": if(!confirm(`حذف البرنامج «${S.progs[i].name||"بدون اسم"}»؟`)) return; keepOpen(()=>S.progs.splice(i,1)); break;
+    case "pDup": { const c=JSON.parse(JSON.stringify(S.progs[i])); c.id=uid(); c.name=c.name+" (نسخة)"; c._open=true; keepOpen(()=>S.progs.splice(i+1,0,c)); break; }
+    case "pUp": keepOpen(()=>{ const r=S.progs; [r[i-1],r[i]]=[r[i],r[i-1]]; }); break;
+    case "pDown": keepOpen(()=>{ const r=S.progs; [r[i+1],r[i]]=[r[i],r[i+1]]; }); break;
+    case "pSort": keepOpen(sortProgs); break;
+    case "pOpenAll": S.progs.forEach(p=>p._open=true); render(); return;
+    case "pCloseAll": S.progs.forEach(p=>p._open=false); render(); return;
+    case "swLink": { const p=S.progs[i], id=b.getAttribute("data-id"), j=p.sw.indexOf(id); keepOpen(()=>{ if(j>-1) p.sw.splice(j,1); else p.sw.push(id); }); break; }
+    case "doPrint": printNow(true); return;
+    case "quickSum": printNow(false); return;
+    case "backup": if(window.PN) PN.open(); return;
+    case "reset":
+      if(!confirm("سيتم حذف جميع بيانات هذه الأداة من هذا الجهاز. هل صدّرت نسخة احتياطية؟")) return;
+      if(!confirm("تأكيد نهائي: حذف البيانات؟")) return;
+      localStorage.removeItem(KEY); S=blank(); render(); renderBackupWarn(); return;
+    default: return;
+  }
+  save(); render();
+});
+function mobileFix(){ const a=document.querySelector(".step.active"); if(a&&window.innerWidth<=700) a.scrollIntoView({inline:"center",block:"nearest"}); }
+(function(){ const _r=render; render=function(){ _r.apply(this,arguments); mobileFix(); }; })();
+renderSteps(); render(); renderBackupWarn();
+
+</script>
+<!-- ===== PORTAL NAV & BACKUP v1 (شريط التنقل والنسخ الاحتياطي الموحّد) ===== -->
+<style>
+.pn-bar{position:relative;z-index:900;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:0;padding:8px 14px;background:#0b3d2e;color:#fff;direction:rtl;
+  font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;font-size:14px;line-height:1.4;
+  box-shadow:0 2px 10px rgba(0,0,0,.15);}
+.pn-bar *{box-sizing:border-box;}
+.pn-home{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-weight:800;
+  padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);}
+.pn-home:hover,.pn-home:focus-visible{background:rgba(255,255,255,.22);outline:none;}
+.pn-home svg,.pn-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;}
+.pn-sec{display:flex;align-items:center;gap:6px;flex:1;min-width:200px;}
+.pn-sec label{opacity:.8;font-size:12.5px;white-space:nowrap;}
+.pn-sec select{flex:1;max-width:330px;font:inherit;font-size:13.5px;font-weight:700;color:#0b3d2e;background:#fff;
+  border:0;border-radius:8px;padding:6px 10px;cursor:pointer;}
+.pn-btn{position:relative;display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:800;color:#0b3d2e;
+  background:#f4c95d;border:0;border-radius:8px;padding:7px 13px;cursor:pointer;}
+.pn-btn:hover,.pn-btn:focus-visible{background:#ffd978;outline:2px solid #fff;outline-offset:1px;}
+.pn-btn .pn-dot{position:absolute;top:-4px;left:-4px;width:11px;height:11px;border-radius:50%;background:#d93a2b;border:2px solid #0b3d2e;display:none;}
+.pn-btn.warn .pn-dot{display:block;}
+@media (max-width:600px){ .pn-sec label{display:none;} .pn-btn .pn-t{display:none;} }
+
+.pn-ov{position:fixed;inset:0;z-index:9500;background:rgba(10,30,22,.55);display:none;align-items:flex-start;justify-content:center;
+  padding:5vh 12px;overflow:auto;direction:rtl;font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif;}
+.pn-ov.open{display:flex;}
+.pn-modal{background:#fff;color:#1b2a24;width:100%;max-width:620px;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);
+  font-size:14.5px;line-height:1.75;overflow:hidden;}
+.pn-mh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#0b3d2e;color:#fff;}
+.pn-mh h2{margin:0;font-size:17px;}
+.pn-x{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;line-height:1;padding:4px 8px;border-radius:6px;}
+.pn-x:hover{background:rgba(255,255,255,.15);}
+.pn-mb{padding:16px 18px 18px;}
+.pn-steps{margin:0 0 14px;padding:10px 14px 10px 10px;background:#f2f8f5;border-radius:10px;border-inline-start:4px solid #178a5a;font-size:13.5px;}
+.pn-steps ol{margin:4px 0 0;padding-inline-start:20px;}
+.pn-box{border:1px solid #d7e6de;border-radius:12px;padding:12px 14px;margin-bottom:12px;}
+.pn-box h3{margin:0 0 4px;font-size:15px;color:#0b3d2e;}
+.pn-meta{font-size:12.5px;color:#5d6b65;margin-bottom:8px;}
+.pn-meta b{color:#1b2a24;}
+.pn-sum{font-size:13px;margin:0 0 10px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px;}
+.pn-sum li{background:#eef5f1;border-radius:20px;padding:2px 10px;}
+.pn-acts{display:flex;gap:8px;flex-wrap:wrap;}
+.pn-acts button,.pn-acts label{font:inherit;font-size:13.5px;font-weight:800;border-radius:8px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.pn-exp{background:#13704b;color:#fff;border:0;}
+.pn-exp:hover{background:#0f5c3f;}
+.pn-imp{background:#fff;color:#13704b;border:1.5px solid #13704b;}
+.pn-imp:hover{background:#f2f8f5;}
+.pn-imp input{display:none;}
+.pn-note{font-size:13px;color:#5d6b65;margin:0;}
+.pn-warn{font-size:13px;color:#a3312a;background:#fbeceb;border-radius:8px;padding:6px 10px;margin:0 0 10px;}
+.pn-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9800;background:#0b3d2e;color:#fff;
+  padding:11px 20px;border-radius:30px;font-family:'Tajawal',Tahoma,sans-serif;font-weight:700;font-size:14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .25s;}
+.pn-toast.show{opacity:1;}
+@media print{ .pn-bar,.pn-ov,.pn-toast{display:none !important;} }
+</style>
+<script>
+(function(){
+  "use strict";
+  var PAGE = "operational";
+  var APP = "school-tools-portal";
+  var SECTIONS = [
+    {id:"positive",   href:"positive.html",   title:"محلل السلوك المتميز", keys:[]},
+    {id:"attendance", href:"attendance.html", title:"محلل الغياب", keys:[]},
+    {id:"violations", href:"violations.html", title:"محلل المخالفات", keys:["VIOL_"]},
+    {id:"forms",      href:"behavior-attendance-forms.html", title:"نماذج السلوك والمواظبة", keys:["moe_"]},
+    {id:"grades",     href:"grades.html",     title:"تحليل النتائج", keys:[]},
+    {id:"committees", href:"committees.html", title:"اللجان والتكليفات", keys:["SCV2"]},
+    {id:"jobs",       href:"job-description.html", title:"الوصف الوظيفي للتشكيلات المدرسية", keys:["JOBDESC_"]},
+    {id:"improvement", href:"improvement-plan.html", title:"تحليل الواقع وخطة التحسين", keys:["IMPPLAN_"]},
+    {id:"operational", href:"operational-plan.html", title:"الخطة التشغيلية للبرامج", keys:["OPPLAN_"]},
+    {id:"activity", href:"activity-plan.html", title:"خطة النشاط الطلابي وبطاقات التنفيذ", keys:["ACTPLAN_"]},
+    {id:"standards", href:"standards-followup.html", title:"متابعة معايير الأداء والالتزام", keys:["STDFOLLOW_"]},
+    {id:"weekly", href:"weekly-semester-plan.html", title:"الخطة الأسبوعية والفصلية", keys:["WSPLAN_"]},
+    {id:"madrasati", href:"madrasati-reports.html", title:"تقارير منصة مدرستي", keys:[]}
+  ];
+  var ALL_PREFIXES = ["moe_","SCV2","JOBDESC_","VIOL_","IMPPLAN_","OPPLAN_","ACTPLAN_","STDFOLLOW_","WSPLAN_"];
+  var LABELS = {
+    moe_behavior_records_v1:"مخالفة سلوكية", moe_absence_records_v1:"سجل غياب",
+    moe_compensation_records_v1:"فرصة تعويض", moe_roster_v1:"طالب مستورد من نور",
+    JOBDESC_V1:"وصف وظيفي", JOBDESC_PRINTLOG_V1:"عملية طباعة"
+  };
+  var REMIND_DAYS = 14;
+  var cur = SECTIONS.filter(function(s){return s.id===PAGE;})[0] || null;
+
+  function $(id){ return document.getElementById(id); }
+  function ls(){ try{ return window.localStorage; }catch(e){ return null; } }
+  function matches(k, prefixes){ return prefixes.some(function(p){ return k===p || k.indexOf(p)===0; }); }
+  function keysFor(prefixes){
+    var s = ls(), out = []; if(!s) return out;
+    for(var i=0;i<s.length;i++){ var k = s.key(i); if(k && matches(k, prefixes)) out.push(k); }
+    return out.sort();
+  }
+  function fmtDate(iso){ try{ return new Date(iso).toLocaleString("ar-SA",{dateStyle:"medium",timeStyle:"short"}); }catch(e){ return iso; } }
+  function toast(msg){
+    var t = $("pnToast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._h); toast._h = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+  function lastKey(scope){ return "portal_lastBackup_" + scope; }
+  function getLast(scope){ var s=ls(); return s ? s.getItem(lastKey(scope)) : null; }
+
+  /* ---- summary of what is stored ---- */
+  function summary(prefixes){
+    var s = ls(), items = [], keys = keysFor(prefixes);
+    keys.forEach(function(k){
+      var v = s.getItem(k), p = null;
+      try{ p = JSON.parse(v); }catch(e){}
+      if(k === "SCV2" && p && typeof p === "object"){
+        items.push((p.staff||[]).length + " منسوب");
+        items.push((p.comms||[]).length + " لجنة");
+        items.push((p.decs||[]).length + " قرار");
+        items.push((p.meets||[]).length + " اجتماع");
+      } else if(k === "VIOL_LAST_V1" && p && Array.isArray(p.arr)){
+        items.push("تحليل محفوظ: " + (p.total||0) + " مخالفة لـ " + p.arr.length + " طالبًا");
+      } else if(k === "IMPPLAN_V1" && p && typeof p === "object"){
+        items.push("تحليل واقع وخطة تحسين");
+        items.push(((p.plan && p.plan.rows) || []).length + " إجراء تحسين");
+        items.push((p.exec || []).length + " أسبوع تنفيذ");
+      } else if(k === "OPPLAN_V1" && p && typeof p === "object"){
+        items.push("الخطة التشغيلية: " + (p.progs || []).length + " برنامج");
+      } else if(k === "ACTPLAN_V1" && p && typeof p === "object"){
+        items.push((p.entries || []).length + " برنامج نشاط");
+        items.push((p.teachers || []).length + " معلم في الإسناد");
+      } else if(k === "STDFOLLOW_V1" && p && typeof p === "object"){
+        items.push("متابعة معايير الأداء والالتزام");
+      } else if(k === "WSPLAN_V1" && p && typeof p === "object"){
+        items.push("الخطة الفصلية");
+        items.push((p.classes || []).length + " فصل في خطة التعلم الأسبوعية");
+      } else if(Array.isArray(p) && LABELS[k]){
+        items.push(p.length + " " + LABELS[k]);
+      }
+    });
+    var meta = keys.filter(function(k){ return k.indexOf("moe_meta_")===0 && s.getItem(k); }).length;
+    if(meta) items.push("بيانات المدرسة");
+    var RECORD_KEYS = ["moe_behavior_records_v1","moe_absence_records_v1","moe_compensation_records_v1","JOBDESC_PRINTLOG_V1"];
+    var hasData = keys.some(function(k){
+      var p = null; try{ p = JSON.parse(s.getItem(k)); }catch(e){ return false; }
+      if(k === "VIOL_LAST_V1") return !!(p && Array.isArray(p.arr) && p.arr.length);
+      if(k === "SCV2") return !!(p && ["staff","comms","decs","meets"].some(function(x){ return (p[x]||[]).length; }));
+      if(k === "IMPPLAN_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.plan && p.plan.rows && p.plan.rows.length) || (p.exec && p.exec.length) || (p.prio && p.prio.length)));
+      if(k === "OPPLAN_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.progs && p.progs.length)));
+      if(k === "ACTPLAN_V1") return !!(p && typeof p === "object" && ((p.entries && p.entries.length) || (p.teachers && p.teachers.length)));
+      if(k === "WSPLAN_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.cal && p.cal.start) || (p.classes && p.classes.length) || (p.prios && p.prios.length) || (p.wk && Object.keys(p.wk).length)));
+      if(k === "STDFOLLOW_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.st && Object.keys(p.st).length) || (p.unexc && p.unexc.length) || (p.beh && p.beh.length)));
+      return RECORD_KEYS.indexOf(k) > -1 && Array.isArray(p) && p.length > 0;
+    });
+    return {keys:keys, items:items, hasData:hasData};
+  }
+
+  /* ---- export ---- */
+  function doExport(scope){
+    var s = ls(); if(!s){ alert("المتصفح لا يسمح بالوصول للتخزين المحلي."); return; }
+    var prefixes = scope === "all" ? ALL_PREFIXES : cur.keys;
+    var keys = keysFor(prefixes);
+    if(keys.indexOf("SCV2") > -1){ // مزامنة تاريخ آخر نسخة مع تنبيه نظام اللجان
+      try{
+        if(PAGE === "committees" && typeof db === "object" && db && db.meta){
+          db.meta.lastExport = new Date().toISOString(); s.setItem("SCV2", JSON.stringify(db));
+          if(typeof renderDbWarn === "function") renderDbWarn();
+          if(typeof renderBackupInfo === "function") renderBackupInfo();
+        } else {
+          var sc = JSON.parse(s.getItem("SCV2")||"null");
+          if(sc && typeof sc === "object"){ sc.meta = sc.meta || {}; sc.meta.lastExport = new Date().toISOString(); s.setItem("SCV2", JSON.stringify(sc)); }
+        }
+      }catch(e){}
+    }
+    if(!keys.length){ toast("لا توجد بيانات محفوظة لتصديرها"); return; }
+    var data = {}; keys.forEach(function(k){ data[k] = s.getItem(k); });
+    var now = new Date();
+    var pack = {app:APP, v:1, scope:scope, title: scope==="all" ? "جميع الأقسام" : cur.title,
+                createdAt: now.toISOString(), keys:data};
+    var name = (scope==="all" ? "جميع-الأقسام" : cur.title.replace(/\s+/g,"-")) + "-نسخة-احتياطية-" + now.toISOString().slice(0,10) + ".json";
+    var blob = new Blob([JSON.stringify(pack)], {type:"application/json"});
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    s.setItem(lastKey(scope), now.toISOString());
+    if(scope === "all") SECTIONS.forEach(function(sec){ if(sec.keys.length) s.setItem(lastKey(sec.id), now.toISOString()); });
+    else s.setItem(lastKey(scope), now.toISOString());
+    render(); refreshDot();
+    toast("تم تنزيل النسخة الاحتياطية ✓ احفظها في بريدك أو OneDrive");
+  }
+
+  /* ---- import ---- */
+  function doImport(scope, file){
+    if(!file) return;
+    var r = new FileReader();
+    r.onload = function(){
+      var p; try{ p = JSON.parse(r.result); }catch(e){ alert("الملف ليس نسخة احتياطية صالحة (JSON)."); return; }
+      var s = ls(); if(!s) return;
+      var prefixes = scope === "all" ? ALL_PREFIXES : cur.keys;
+      var incoming = {};
+      if(p && p.app === APP && p.keys && typeof p.keys === "object"){
+        Object.keys(p.keys).forEach(function(k){ if(matches(k, prefixes) && typeof p.keys[k] === "string") incoming[k] = p.keys[k]; });
+      } else if(p && Array.isArray(p.staff) && Array.isArray(p.comms) && matches("SCV2", prefixes)){
+        incoming.SCV2 = JSON.stringify(p); // نسخة قديمة من نظام اللجان
+      } else {
+        alert("هذا الملف لا يطابق نسخ هذا الموقع، لم تتم الاستعادة."); return;
+      }
+      var n = Object.keys(incoming).length;
+      if(!n){ alert("الملف لا يحتوي بيانات خاصة بهذا القسم. جرّب الاستيراد من «النسخة الشاملة» أو من القسم الصحيح."); return; }
+      var when = p.createdAt ? "\nتاريخ النسخة: " + fmtDate(p.createdAt) : "";
+      if(!confirm("سيتم استبدال بيانات " + (scope==="all" ? "جميع الأقسام" : "هذا القسم") + " على هذا الجهاز ببيانات الملف." + when + "\n\nمتابعة؟")) return;
+      keysFor(prefixes).forEach(function(k){ s.removeItem(k); });
+      Object.keys(incoming).forEach(function(k){ s.setItem(k, incoming[k]); });
+      var stamp = p.createdAt || new Date().toISOString(); // البيانات مطابقة لهذه النسخة
+      s.setItem(lastKey(scope), stamp);
+      if(scope === "all") SECTIONS.forEach(function(sec){ if(sec.keys.length) s.setItem(lastKey(sec.id), stamp); });
+      alert("تمت الاستعادة بنجاح ✓ سيُعاد تحميل الصفحة لعرض البيانات.");
+      location.reload();
+    };
+    r.readAsText(file);
+  }
+
+  /* ---- UI ---- */
+  var icoHome = '<svg viewBox="0 0 24 24"><path stroke-linejoin="round" d="M3.5 11L12 4l8.5 7"/><path stroke-linejoin="round" d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg>';
+  var icoSave = '<svg viewBox="0 0 24 24"><path stroke-linejoin="round" d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>';
+
+  function box(scope, title, prefixes, extra){
+    var sm = summary(prefixes), last = getLast(scope);
+    return '<div class="pn-box"><h3>' + title + '</h3>' + (extra||"") +
+      '<div class="pn-meta">آخر نسخة احتياطية من هذا الجهاز: <b>' + (last ? fmtDate(last) : "لم تُنشأ بعد") + '</b></div>' +
+      (sm.items.length ? '<ul class="pn-sum">' + sm.items.map(function(x){return "<li>"+x+"</li>";}).join("") + '</ul>'
+                       : '<p class="pn-note" style="margin-bottom:10px">لا توجد بيانات محفوظة على هذا الجهاز حاليًا.</p>') +
+      '<div class="pn-acts"><button type="button" class="pn-exp" data-exp="' + scope + '">⬇️ تصدير نسخة</button>' +
+      '<label class="pn-imp">⬆️ استيراد نسخة<input type="file" accept=".json,application/json" data-imp="' + scope + '"></label></div></div>';
+  }
+
+  function render(){
+    var body = $("pnBody"); if(!body) return;
+    var html = '<div class="pn-steps"><b>لنقل بياناتك إلى جهاز آخر:</b><ol>' +
+      '<li>اضغط «تصدير نسخة» على هذا الجهاز، فيُنزَّل ملف بصيغة JSON.</li>' +
+      '<li>أرسل الملف لنفسك (البريد، OneDrive، واتساب…).</li>' +
+      '<li>افتح نفس القسم على الجهاز الآخر، ثم «استيراد نسخة» واختر الملف.</li></ol></div>';
+    if(cur && cur.keys.length){
+      var stale = isStale(cur.id, cur.keys);
+      html += box(cur.id, "نسخة هذا القسم: " + cur.title, cur.keys,
+        stale ? '<p class="pn-warn">⚠️ لديك بيانات بدون نسخة احتياطية حديثة. البيانات محفوظة في متصفح هذا الجهاز فقط، ومسح المتصفح يفقدها.</p>' : "");
+    } else if(cur){
+      html += '<div class="pn-box"><h3>' + cur.title + '</h3><p class="pn-note">هذا القسم لا يحفظ بيانات على الجهاز؛ فهو يحلل الملفات التي ترفعها مباشرة، لذلك لا يحتاج نسخة خاصة. لنقل بيانات الأقسام الأخرى استخدم النسخة الشاملة.</p></div>';
+    }
+    html += box("all", "نسخة شاملة لجميع الأقسام", ALL_PREFIXES,
+      '<p class="pn-note" style="margin-bottom:6px">تشمل: نماذج السلوك والمواظبة، وآخر تحليل لمحلل المخالفات، واللجان والتكليفات، والوصف الوظيفي، وتحليل الواقع وخطة التحسين، وخطة النشاط الطلابي، ومتابعة معايير الأداء والالتزام، والخطة الأسبوعية والفصلية — في ملف واحد.</p>');
+    body.innerHTML = html;
+  }
+
+  function isStale(scope, prefixes){
+    if(!summary(prefixes).hasData) return false;
+    var last = getLast(scope) || getLast("all");
+    if(!last) return true;
+    return (Date.now() - new Date(last).getTime()) / 86400000 >= REMIND_DAYS;
+  }
+  function refreshDot(){
+    var b = $("pnBackupBtn"); if(!b) return;
+    var warn = cur && cur.keys.length ? isStale(cur.id, cur.keys) : false;
+    b.classList.toggle("warn", !!warn);
+    b.title = warn ? "لا توجد نسخة احتياطية حديثة لبيانات هذا القسم" : "النسخ الاحتياطي ونقل البيانات";
+  }
+
+  function open(){ render(); $("pnOv").classList.add("open"); var x=$("pnOv").querySelector(".pn-x"); if(x) x.focus(); }
+  function close(){ $("pnOv").classList.remove("open"); }
+
+  function build(){
+    if(PAGE !== "home"){
+      var bar = document.createElement("nav");
+      bar.className = "pn-bar"; bar.setAttribute("aria-label","التنقل بين الأقسام");
+      var opts = SECTIONS.map(function(s){
+        return '<option value="' + s.href + '"' + (s.id===PAGE?" selected":"") + (s.disabled?" disabled":"") + '>' +
+          s.title + (s.disabled?" (مغلق للتطوير)":"") + '</option>';
+      }).join("");
+      bar.innerHTML = '<a class="pn-home" href="index.html">' + icoHome + '<span>الرئيسية</span></a>' +
+        '<div class="pn-sec"><label for="pnSel">الانتقال إلى:</label><select id="pnSel">' + opts + '</select></div>' +
+        '<button type="button" class="pn-btn" id="pnBackupBtn">' + icoSave + '<span class="pn-t">النسخ الاحتياطي</span><span class="pn-dot"></span></button>';
+      document.body.insertBefore(bar, document.body.firstChild);
+      $("pnSel").addEventListener("change", function(){ if(this.value) location.href = this.value; });
+      $("pnBackupBtn").addEventListener("click", open);
+    }
+    var ov = document.createElement("div");
+    ov.className = "pn-ov"; ov.id = "pnOv";
+    ov.innerHTML = '<div class="pn-modal" role="dialog" aria-modal="true" aria-labelledby="pnTitle">' +
+      '<div class="pn-mh"><h2 id="pnTitle">النسخ الاحتياطي ونقل البيانات</h2><button type="button" class="pn-x" aria-label="إغلاق">✕</button></div>' +
+      '<div class="pn-mb" id="pnBody"></div></div>';
+    document.body.appendChild(ov);
+    var t = document.createElement("div"); t.className = "pn-toast"; t.id = "pnToast"; document.body.appendChild(t);
+    ov.addEventListener("click", function(e){
+      if(e.target === ov || e.target.closest(".pn-x")) return close();
+      var ex = e.target.closest("[data-exp]"); if(ex) doExport(ex.getAttribute("data-exp"));
+    });
+    ov.addEventListener("change", function(e){
+      var inp = e.target.closest("[data-imp]"); if(inp){ doImport(inp.getAttribute("data-imp"), inp.files[0]); inp.value = ""; }
+    });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape" && ov.classList.contains("open")) close(); });
+    refreshDot();
+  }
+
+  window.PN = {open:open};
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
+})();
+</script>
+<!-- ===== /PORTAL NAV & BACKUP ===== -->
+</body>
+</html>

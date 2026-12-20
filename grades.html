@@ -2030,12 +2030,13 @@ function pnPrint(descOnly){
     {id:"committees", href:"committees.html", title:"اللجان والتكليفات", keys:["SCV2"]},
     {id:"jobs",       href:"job-description.html", title:"الوصف الوظيفي للتشكيلات المدرسية", keys:["JOBDESC_"]},
     {id:"improvement", href:"improvement-plan.html", title:"تحليل الواقع وخطة التحسين", keys:["IMPPLAN_"]},
+    {id:"operational", href:"operational-plan.html", title:"الخطة التشغيلية للبرامج", keys:["OPPLAN_"]},
     {id:"activity", href:"activity-plan.html", title:"خطة النشاط الطلابي وبطاقات التنفيذ", keys:["ACTPLAN_"]},
     {id:"standards", href:"standards-followup.html", title:"متابعة معايير الأداء والالتزام", keys:["STDFOLLOW_"]},
     {id:"weekly", href:"weekly-semester-plan.html", title:"الخطة الأسبوعية والفصلية", keys:["WSPLAN_"]},
     {id:"madrasati", href:"madrasati-reports.html", title:"تقارير منصة مدرستي", keys:[]}
   ];
-  var ALL_PREFIXES = ["moe_","SCV2","JOBDESC_","VIOL_","IMPPLAN_","ACTPLAN_","STDFOLLOW_","WSPLAN_"];
+  var ALL_PREFIXES = ["moe_","SCV2","JOBDESC_","VIOL_","IMPPLAN_","OPPLAN_","ACTPLAN_","STDFOLLOW_","WSPLAN_"];
   var LABELS = {
     moe_behavior_records_v1:"مخالفة سلوكية", moe_absence_records_v1:"سجل غياب",
     moe_compensation_records_v1:"فرصة تعويض", moe_roster_v1:"طالب مستورد من نور",
@@ -2077,6 +2078,8 @@ function pnPrint(descOnly){
         items.push("تحليل واقع وخطة تحسين");
         items.push(((p.plan && p.plan.rows) || []).length + " إجراء تحسين");
         items.push((p.exec || []).length + " أسبوع تنفيذ");
+      } else if(k === "OPPLAN_V1" && p && typeof p === "object"){
+        items.push("الخطة التشغيلية: " + (p.progs || []).length + " برنامج");
       } else if(k === "ACTPLAN_V1" && p && typeof p === "object"){
         items.push((p.entries || []).length + " برنامج نشاط");
         items.push((p.teachers || []).length + " معلم في الإسناد");
@@ -2097,6 +2100,7 @@ function pnPrint(descOnly){
       if(k === "VIOL_LAST_V1") return !!(p && Array.isArray(p.arr) && p.arr.length);
       if(k === "SCV2") return !!(p && ["staff","comms","decs","meets"].some(function(x){ return (p[x]||[]).length; }));
       if(k === "IMPPLAN_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.plan && p.plan.rows && p.plan.rows.length) || (p.exec && p.exec.length) || (p.prio && p.prio.length)));
+      if(k === "OPPLAN_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.progs && p.progs.length)));
       if(k === "ACTPLAN_V1") return !!(p && typeof p === "object" && ((p.entries && p.entries.length) || (p.teachers && p.teachers.length)));
       if(k === "WSPLAN_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.cal && p.cal.start) || (p.classes && p.classes.length) || (p.prios && p.prios.length) || (p.wk && Object.keys(p.wk).length)));
       if(k === "STDFOLLOW_V1") return !!(p && typeof p === "object" && ((p.school && p.school.name) || (p.st && Object.keys(p.st).length) || (p.unexc && p.unexc.length) || (p.beh && p.beh.length)));
