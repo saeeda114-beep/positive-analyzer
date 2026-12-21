@@ -1485,13 +1485,8 @@ function viewEtecForm(){
     <div style="white-space:pre-wrap;background:#f7f9f9;border:1px solid #dde5e4;border-radius:8px;padding:8px;font-size:14px">${esc(t)||'<span class="hint">—</span>'}</div></div>`;
   let h=`<div class="card"><h2>صيغة منصة تميز — جاهزة للنسخ واللصق</h2>
     <p class="hint">لكل مؤشر في خطتك حقول نافذة «إضافة خطة تحسين لمؤشر» بالترتيب نفسه. اختر في المنصة التبويب ثم «إضافة معيار» (المعيار الرئيسي) ثم «إضافة مؤشر»، وانسخ كل حقل بزر «نسخ». الدرجة المستهدفة: المؤشر دون التميز يرتفع إلى بداية المستوى التالي، والمؤشر المتميز مستهدفه الاستدامة.</p>
-    <div class="sugg"><b>التعبئة التلقائية بإضافة كروم:</b> بدل النسخ حقلًا حقلًا، صدّر ملف الخطة ثم حمّله في إضافة «معبّئ خطة التحسين» وهي تعبّئ المعايير والمؤشرات والتوصيات في منصة تميز (لا تحفظ الخطة النهائية؛ تراجعها وتحفظها بنفسك).
-      <div class="row" style="margin-top:8px"><button class="btn gold" data-act="etecJson">⬇️ تصدير ملف إضافة كروم</button><a class="btn light" href="etec-filler.zip" download>⬇️ تنزيل الإضافة (مرة واحدة)</a></div>
-      <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">طريقة تثبيت الإضافة</summary><ol class="hint" style="margin:6px 0 0">
-        <li>نزّل ملف الإضافة وفك ضغطه في مجلد ثابت (لا تحذفه بعد التثبيت).</li>
-        <li>افتح في كروم: <b style="direction:ltr;unicode-bidi:isolate">chrome://extensions</b> وفعّل «وضع المطوّر» أعلى الصفحة.</li>
-        <li>اضغط «تحميل إضافة غير مضغوطة» واختر المجلد.</li>
-        <li>افتح خطة التحسين في منصة تميز (صفحة الإجراءات)، يظهر زر «تعبئة خطة التحسين» أسفل الصفحة؛ حمّل الملف واضغط «ابدأ».</li></ol></details></div>
+    <div class="sugg"><b>التعبئة التلقائية:</b> بدل النسخ حقلًا حقلًا، صدّر ملف الخطة واستخدم زر «تعبئة خطة التحسين» في شريط الإشارات المرجعية بالمتصفح؛ يعبّئ المعايير والمؤشرات والتوصيات في منصة تميز (لا يحفظ الخطة النهائية؛ تراجعها وتحفظها بنفسك).
+      <div class="row" style="margin-top:8px"><button class="btn gold" data-act="etecJson">⬇️ تصدير ملف الخطة</button><a class="btn light" href="etec-bookmarklet.html" target="_blank" rel="noopener">⭐ إضافة الزر إلى شريط الإشارات (مرة واحدة)</a></div></div>
     ${per?`<div class="sugg">مدة الإنجاز لجميع المؤشرات: <b style="direction:ltr;unicode-bidi:isolate">${esc(per)}</b> ${cp(per)}</div>`:`<div class="note">لتظهر «مدة الإنجاز» حدّد عدد الأسابيع وتاريخ بداية الأسبوع الأول في خطوة «استمارة (1)».</div>`}</div>`;
   if(!D.length) return h+`<div class="card"><p class="hint" style="margin:0">لا توجد إجراءات مرتبطة بمؤشرات في استمارة (1). ولّد الخطة أولًا.</p></div>`;
   let lastA="";
@@ -1513,7 +1508,7 @@ function viewEtecForm(){
   }
   return h;
 }
-/* ملف لإضافة كروم «معبّئ خطة التحسين» (etec-filler) */
+/* ملف الخطة لزر «تعبئة خطة التحسين» في شريط الإشارات المرجعية (etec-bookmarklet.html) */
 function etecRecs(D){
   const out={};
   Object.values(ETEC_AREAS).forEach(a=>{
@@ -1536,7 +1531,7 @@ function etecJson(){
     recs:etecRecs(D)};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}), a=document.createElement("a");
   a.href=URL.createObjectURL(blob); a.download="etec-plan.json"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
-  toast("تم تصدير etec-plan.json — حمّله في إضافة «معبّئ خطة التحسين» داخل منصة تميز");
+  toast("تم تصدير etec-plan.json — افتح منصة تميز واضغط زر «تعبئة خطة التحسين» في شريط الإشارات ثم حمّل الملف");
 }
 function etecCopy(i,btn){
   const t=ETECBUF[i]; if(t==null) return;
@@ -2285,7 +2280,8 @@ renderSteps(); render(); renderBackupWarn();
     {id:"activity", href:"activity-plan.html", title:"خطة النشاط الطلابي وبطاقات التنفيذ", keys:["ACTPLAN_"]},
     {id:"standards", href:"standards-followup.html", title:"متابعة معايير الأداء والالتزام", keys:["STDFOLLOW_"]},
     {id:"weekly", href:"weekly-semester-plan.html", title:"الخطة الأسبوعية والفصلية", keys:["WSPLAN_"]},
-    {id:"madrasati", href:"madrasati-reports.html", title:"تقارير منصة مدرستي", keys:[]}
+    {id:"madrasati", href:"madrasati-reports.html", title:"تقارير منصة مدرستي", keys:[]},
+    {id:"etecfill", href:"etec-bookmarklet.html", title:"تعبئة خطة التحسين في منصة تميز", keys:[]}
   ];
   var ALL_PREFIXES = ["moe_","SCV2","JOBDESC_","VIOL_","IMPPLAN_","OPPLAN_","ACTPLAN_","STDFOLLOW_","WSPLAN_"];
   var LABELS = {

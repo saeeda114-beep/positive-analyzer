@@ -1,8 +1,8 @@
-/* معبّئ خطة التحسين — منصة تميز
+/* معبّئ خطة التحسين — منصة تميز (زر في شريط الإشارات المرجعية)
    يقرأ ملف JSON المصدَّر من «أداة خطة التحسين» ويضيف المعايير والمؤشرات في صفحة إجراءات الخطة،
    ثم يكتب التوصيات في صفحة التوصيات. لا يضغط «التالي» ولا يؤشر الإقرار ولا يحفظ الخطة النهائية. */
 (() => {
-  if (window.__etecFiller) return; window.__etecFiller = true;
+  if (window.__etecFiller) { const p = document.getElementById("efp"); if (p) { p.style.display = ""; p.classList.add("open"); } return; } window.__etecFiller = true;
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const norm = s => (s || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
@@ -51,6 +51,7 @@
   const $ = id => root.querySelector("#" + id);
   const log = m => { const l = $("efpLog"); l.textContent += "\n" + m; l.scrollTop = l.scrollHeight; };
   $("efpFab").onclick = () => root.classList.toggle("open");
+  root.classList.add("open");
   $("efpStop").onclick = () => { STOP = true; log("⏹ طلب إيقاف — سيتوقف بعد المؤشر الحالي."); };
   $("efpFile").onchange = e => {
     const f = e.target.files[0]; if (!f) return;

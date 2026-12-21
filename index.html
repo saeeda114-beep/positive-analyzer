@@ -334,6 +334,12 @@ const TOOLS = [
         desc:"زر إشارة مرجعية يستخرج من منصة مدرستي تقارير تفاعل الطلاب، وبيانات الطلاب (الإيميلات والجوالات)، ومتابعة المعلمين في ملفات Excel منسقة.",
         icon:`<rect x="4" y="4" width="16" height="16" rx="2"/><path stroke-linecap="round" d="M4 9.5h16M9.5 9.5V20"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 14.5l2 2 3-3.5"/>`,
         badge:"جديد"
+      },
+      {
+        href:"etec-bookmarklet.html", title:"تعبئة خطة التحسين في منصة تميز",
+        desc:"زر إشارة مرجعية يعبّئ خطة التحسين في منصة تميز (هيئة تقويم التعليم والتدريب) من ملف أداة «تحليل الواقع وخطة التحسين»: المعايير والمؤشرات والدرجات المستهدفة والتوصيات.",
+        icon:`<rect x="5" y="4" width="14" height="17" rx="2"/><path stroke-linecap="round" d="M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h4"/><path stroke-linecap="round" stroke-linejoin="round" d="M12.5 17.5l1.6 1.6 3.4-3.6"/>`,
+        badge:"جديد"
       }
     ]
   },
@@ -545,7 +551,8 @@ buildCategories();
     {id:"activity", href:"activity-plan.html", title:"خطة النشاط الطلابي وبطاقات التنفيذ", keys:["ACTPLAN_"]},
     {id:"standards", href:"standards-followup.html", title:"متابعة معايير الأداء والالتزام", keys:["STDFOLLOW_"]},
     {id:"weekly", href:"weekly-semester-plan.html", title:"الخطة الأسبوعية والفصلية", keys:["WSPLAN_"]},
-    {id:"madrasati", href:"madrasati-reports.html", title:"تقارير منصة مدرستي", keys:[]}
+    {id:"madrasati", href:"madrasati-reports.html", title:"تقارير منصة مدرستي", keys:[]},
+    {id:"etecfill", href:"etec-bookmarklet.html", title:"تعبئة خطة التحسين في منصة تميز", keys:[]}
   ];
   var ALL_PREFIXES = ["moe_","SCV2","JOBDESC_","VIOL_","IMPPLAN_","OPPLAN_","ACTPLAN_","STDFOLLOW_","WSPLAN_"];
   var LABELS = {
