@@ -509,6 +509,7 @@ function blank(){
     plan:{rows:[], recs:""},
     exec:[],
     execCfg:{weeks:"",start:""}, execSel:0, rver:"",
+    stale:false,
     step:0
   };
 }
@@ -534,6 +535,7 @@ function load(){
   for(const k in b.execCfg){ if(typeof d.execCfg[k]!=="string") d.execCfg[k]=b.execCfg[k]; }
   if(!(d.execSel>=0)) d.execSel=0;
   if(typeof d.rver!=="string") d.rver="";
+  if(typeof d.stale!=="boolean") d.stale=false;
   /* توحيد مسمى «عال» كما في النموذج */
   d.prio.forEach(p=>{ if(p.level==="عالٍ") p.level="عال"; });
   for(const k in d.domLevel){ if(d.domLevel[k]==="عالٍ") d.domLevel[k]="عال"; }
@@ -567,6 +569,11 @@ function fmt(n){ if(n==null) return ""; return (Math.round(n*100)/100).toString(
 function level(p){ const n=num(p); if(n===null||n<0||n>100) return null; if(n>=90) return "ex"; if(n>=75) return "pr"; if(n>=50) return "st"; return "pp"; }
 const LV_NAME={ex:"التميز",pr:"التقدم",st:"الانطلاق",pp:"التهيئة"};
 const LV_SHORT={ex:"تميز",pr:"تقدم",st:"انطلاق",pp:"تهيئة"};
+const LV_NEXT={pp:"st",st:"pr",pr:"ex"}, LV_MIN={st:50,pr:75,ex:90};
+/* المستوى المستهدف: المؤشر دون التميز يرتفع إلى بداية المستوى التالي، والمؤشر في مستوى التميز مستهدفه الاستدامة (المحافظة على درجته الحالية) — فلا يكون المستهدف أقل من الدرجة الحالية أبدًا */
+function targetOf(p){ const n=num(p), l=level(n); if(!l) return null;
+  if(l==="ex") return {val:fmt(n), lv:"ex", sustain:true, txt:`${fmt(n)}% (استدامة التميز)`};
+  const nx=LV_NEXT[l]; return {val:String(LV_MIN[nx]), lv:nx, sustain:false, txt:`${LV_MIN[nx]}% فأكثر (${LV_NAME[nx]})`}; }
 function lvBadge(p){ const l=level(p); return l?`<span class="lv ${l}">${LV_NAME[l]}</span>`:`<span class="lv na">—</span>`; }
 function getPath(p){ return p.split(".").reduce((o,k)=>o==null?undefined:o[k],S); }
 function setPath(p,v){ const ks=p.split("."); let o=S; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null||typeof o[ks[i]]!=="object") o[ks[i]]={}; o=o[ks[i]]; } o[ks[ks.length-1]]=v; }
@@ -1016,7 +1023,7 @@ function viewSwot(){
   const has=["s","w","o","t"].some(k=>S.swot[k].length);
   const noDesc=anMode()!=="report" && !DESC.some(g=>(S.desc[g.g]||[]).length);
   const md=anMode(), MODES=[["both","التقرير والوصف (موصى به)","يجمع نتائج التقرير مع وصف فريق التحليل."],["report","تقرير التقويم فقط","من مؤشرات التقرير وحدها؛ تبقى الفرص والتهديدات للإدخال اليدوي."],["desc","وصف المدرسة فقط","للمدرسة التي ليس لديها تقرير تقويم."]];
-  return `<div class="card"><h2>6- تحليل واقع مجالات الممارسات الإشرافية بالمدرسة</h2>
+  return staleNote()+`<div class="card"><h2>6- تحليل واقع مجالات الممارسات الإشرافية بالمدرسة</h2>
     <p class="hint">يُبنى التحليل من نتائج التقرير ووصف المدرسة، ويختار أهم ${SWOT_MAX} بنود في كل قسم. نقاط القوة والضعف عوامل داخلية، والفرص والتهديدات عوامل خارجية.</p>
     <label class="lb">مصدر التحليل</label><div class="modes m3">${MODES.map(m=>`<button class="mode${md===m[0]?" on":""}" data-act="anMode" data-m="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join("")}</div>
     ${noDesc?`<div class="note">لم تُعبّأ «وصف المدرسة» بعد، فسيعتمد التحليل على التقرير فقط وتبقى الفرص والتهديدات فارغة. <button class="btn light sm" data-go="4">الذهاب إلى وصف المدرسة</button></div>`:""}
@@ -1044,6 +1051,17 @@ function swotGen(){
   save(); render(); toast(added?`أُضيف ${added} بندًا`:"لا توجد مؤشرات جديدة لإضافتها");
 }
 
+/* ===================== تنبيه البيانات القديمة =====================
+   التحليل الرباعي والأولويات ووصف الاحتياج نصوص تُكتب وقت إنشائها؛ إذا تغيّرت نسب المؤشرات بعدها (تقرير جديد) تبقى النسب القديمة مكتوبة فيها. */
+function staleDetect(){
+  return S.prio.some(p=>{ if(!p.ind||!p.just) return false; const v=num(S.ind[p.ind]); if(v===null) return /نسبة [\d.]+%/.test(p.just); return p.just.indexOf(`نسبة ${fmt(v)}%`)<0 && /نسبة [\d.]+%/.test(p.just); });
+}
+function staleNote(){
+  if(!S.stale && !staleDetect()) return "";
+  return `<div class="note" style="border-color:#c0392b"><b>تنبيه:</b> نسب المؤشرات الحالية لا تطابق النسب المكتوبة في التحليل الرباعي أو الأولويات أو الخطة (غالبًا بعد اعتماد تقرير جديد). أعد إنشاءها بالترتيب: «التحليل الرباعي» ← «الأولويات» ← «توليد الخطة المقترحة»، حتى تُكتب المبررات ووصف الاحتياج بالنسب الصحيحة.
+    <div class="row" style="margin-top:6px"><button class="btn light sm" data-go="5">التحليل الرباعي</button><button class="btn light sm" data-act="staleOk">أعدت الإنشاء — إخفاء التنبيه</button></div></div>`;
+}
+
 /* ===================== 7) الأولويات وفريق التحليل ===================== */
 function suggestLevel(p,did,opp){
   if(opp) return "منخفض";
@@ -1054,7 +1072,7 @@ function suggestLevel(p,did,opp){
 }
 const RANK={"عال":3,"متوسط":2,"منخفض":1};
 function viewPriorities(){
-  let h=`<div class="card"><h2>7- أولويات التحسين في مجالات الممارسات الإشرافية بناء على نقاط الضعف</h2>
+  let h=staleNote()+`<div class="card"><h2>7- أولويات التحسين في مجالات الممارسات الإشرافية بناء على نقاط الضعف</h2>
     <div class="note"><b>يحدد مستوى الأولويات حسب المعايير التالية</b> (المعايير مقترحة ويمكن إضافة معايير أخرى):<ol style="margin:4px 0 0">${PRIO_CRITERIA.map(c=>`<li>${c}</li>`).join("")}</ol></div>
     <div class="modes">
       <button class="mode${S.prioMode==="focus"?" on":""}" data-act="prioMode" data-m="focus"><b>خطة مركّزة (مُوصى بها)</b><span>أولوية لكل نقطة ضعف في التحليل الرباعي، وتُستكمل بقية المجالات بأولوية واحدة لكل مجال حتى يرتبط كل مؤشر ضعيف بإجراء.</span></button>
@@ -1085,9 +1103,10 @@ function viewPriorities(){
   return h;
 }
 function justText(code,text,p,opp){
-  const l=level(p);
-  if(opp) return `حقق المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى ${LV_NAME[l]})، وتبقى فجوة تبلغ ${fmt(100-p)}% تمثل فرصة للارتقاء بالأداء إلى مستوى التميز.`;
-  return `سجل المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى ${LV_NAME[l]})، مما يشير إلى فجوة أداء تبلغ ${fmt(100-p)}%، ويتطلب ذلك إجراءات تحسين تنقله إلى مستوى التقدم.`;
+  const l=level(p), t=targetOf(p);
+  if(l==="ex") return `حقق المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى التميز)، والمطلوب استدامة هذا المستوى وتوثيق الممارسة المتميزة فيه.`;
+  if(opp) return `حقق المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى ${LV_NAME[l]})، وتبقى فجوة تبلغ ${fmt(90-p)}% عن مستوى التميز تمثل فرصة للارتقاء بالأداء إليه.`;
+  return `سجل المؤشر (${code}) الخاص بـ(${text}) نسبة ${fmt(p)}% (مستوى ${LV_NAME[l]})، مما يشير إلى فجوة أداء تبلغ ${fmt(LV_MIN[t.lv]-p)}% عن مستوى ${LV_NAME[t.lv]}، ويتطلب ذلك إجراءات تحسين تنقله إليه.`;
 }
 /* الخطة المركّزة: أولوية لكل نقطة ضعف في التحليل الرباعي، مرتبطة بأضعف مؤشراتها */
 function prioGenFocus(){
@@ -1177,7 +1196,7 @@ function prioGen(){
 function sampleKey(){ const l=schoolLv(); return l==="ex"?"ex":l==="pr"?"pr":"st"; }
 function viewPlan(){
   const sk=sampleKey();
-  let h=`<div class="card"><h2>استمارة المدرسة (1) بناء خطة التحسين في مجالات الممارسات الإشرافية</h2>
+  let h=staleNote()+`<div class="card"><h2>استمارة المدرسة (1) بناء خطة التحسين في مجالات الممارسات الإشرافية</h2>
     <div class="row" style="margin-bottom:8px"><span>مستوى الأداء العام (آخر تقرير): ${lvBadge(S.evalVals.overall)}</span><span>مستوى نواتج التعلم: ${lvBadge(S.evalVals.out)}</span></div>
     <div class="sugg"><b>خطة جاهزة قابلة للتعديل:</b> «توليد الخطة المقترحة» يكتب لكل أولوية العنصر ووصف الاحتياج والمستهدف وإجراءات التحسين والأساليب ومدة الإنجاز والمسؤولية. وأي مجال ليس له أولوية تُضاف له صفوف من النموذج الاسترشادي لمستوى «${SAMPLES[sk].name}». راجع الصياغة وعدّلها بما يناسب مدرستك قبل الاعتماد.</div>
     <div class="row"><button class="btn gold" data-act="planGen">توليد الخطة المقترحة</button>
@@ -1218,7 +1237,7 @@ const RX_DIAG=/حصر|تشخيص|تشخيصي|خط أساس|زيارات خط|ا
 function tailorSteps(act,pv,opp){
   let st=splitSteps(act);
   if(opp){
-    st.unshift("تحليل شواهد المؤشر الحالية وتحديد ما ينقصه للوصول إلى مستوى التميز");
+    st.unshift(pv!==null&&pv>=90?"تحليل شواهد المؤشر الحالية وتحديد ما يلزم لاستدامة مستوى التميز":"تحليل شواهد المؤشر الحالية وتحديد ما ينقصه للوصول إلى مستوى التميز");
     st.push("توثيق الممارسة المتميزة في المؤشر ونشرها داخل المدرسة وتبادلها مع المدارس الأخرى");
   } else if(pv!==null && pv<50 && !RX_DIAG.test(st[0]||"")){
     st.unshift("تشخيص الأسباب الجذرية لانخفاض المؤشر مع لجنة التميز وتثبيت خط الأساس");
@@ -1230,8 +1249,8 @@ function tailorSteps(act,pv,opp){
 function libRow(p){
   const L=libFor(p.ind,p.dom), pv=num(S.ind[p.ind]), Sx=supportText();
   const lv=level(pv);
-  const tgtLv = p.opp ? "90% فأكثر (مستوى التميز)" : "75% فأكثر (مستوى التقدم)";
-  const need = `${p.opp?"فرصة: الارتقاء بـ":""}${p.opp?L[0]:L[1]}${pv!==null?`، إذ سجل المؤشر (${dispCode(p.ind)}) نسبة ${fmt(pv)}% (${LV_NAME[lv]})`:""}. المستهدف: ${L[2]}، ورفع نسبة المؤشر إلى ${tgtLv} في التقويم القادم.${(()=>{ const ex=(p.rel||[]).filter(id=>id!==p.ind); return ex.length?` وتشمل المعالجة المؤشرات المرتبطة: ${ex.map(id=>`(${dispCode(id)})`).join("، ")}.`:""; })()}`;
+  const T=targetOf(pv), tgtLv = T ? T.txt : (p.opp ? "90% فأكثر (مستوى التميز)" : "75% فأكثر (مستوى التقدم)");
+  const need = `${p.opp?"فرصة: الارتقاء بـ":""}${p.opp?L[0]:L[1]}${pv!==null?`، إذ سجل المؤشر (${dispCode(p.ind)}) نسبة ${fmt(pv)}% (${LV_NAME[lv]})`:""}. المستهدف: ${L[2]}${T&&T.sustain?`، والمحافظة على نسبة المؤشر ${tgtLv} في التقويم القادم.`:`، ورفع نسبة المؤشر إلى ${tgtLv} في التقويم القادم.`}${(()=>{ const ex=(p.rel||[]).filter(id=>id!==p.ind); return ex.length?` وتشمل المعالجة المؤشرات المرتبطة: ${ex.map(id=>`(${dispCode(id)})`).join("، ")}.`:""; })()}`;
   const act=tailorSteps(L[3],pv,p.opp), N=weeksN();
   return {id:uid(), fromPrio:p.id, ind:p.ind, src:"lib", dom:domName(p.dom), el:L[0], need, act, meth:L[4]+".", dur:N?durText(act,N):L[5]+".", resp:L[6].replace("{S}",Sx)};
 }
@@ -1270,6 +1289,7 @@ function planGen(){
     }
   });
   if(!S.plan.recs.trim()) S.plan.recs=SAMPLES[sk].recs;
+  if(!staleDetect()) S.stale=false;
   sortPlan();
   save(); render(); toast(added?`أُضيف ${added} صفًا مقترحًا — راجع الصياغة وعدّلها`:"الخطة تحتوي جميع الأولويات مسبقًا");
 }
@@ -1425,9 +1445,80 @@ function weakUncovered(){
   const seen={};
   return myItems().filter(x=>{ if(seen[x.id]) return false; seen[x.id]=1; const p=num(S.ind[x.id]); return p!==null&&p>=0&&p<75&&!linked.has(x.id); });
 }
+/* ===================== صيغة منصة تميز (هيئة تقويم التعليم والتدريب) =====================
+   نافذة «إضافة خطة تحسين لمؤشر» في منصة تميز: المؤشر، الدرجة الحالية، الدرجة المستهدفة، مدة الإنجاز (من–إلى)،
+   مسؤولية التنفيذ، وصف الاحتياج، إجراءات التحسين، آليات تنفيذ إجراءات التحسين (كل نص 500 حرف كحد أقصى). */
+let ETECV=false, ETECBUF=[];
+const ETEC_MAX=500;
+function clip500(t){
+  t=String(t||"").trim(); if([...t].length<=ETEC_MAX) return t;
+  const c=[...t].slice(0,ETEC_MAX).join(""); const i=Math.max(c.lastIndexOf("."),c.lastIndexOf("؛"),c.lastIndexOf("\n"),c.lastIndexOf("،"));
+  return (i>ETEC_MAX*0.6?c.slice(0,i+1):c).trim();
+}
+function gDate(d){ return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`; }
+function etecPeriod(){
+  const m=String(S.execCfg.start||"").match(/^(\d{4})-(\d{2})-(\d{2})$/), N=weeksN(); if(!m||!N) return "";
+  const a=new Date(+m[1],+m[2]-1,+m[3],12), b=new Date(a); b.setDate(b.getDate()+7*(N-1)+4);
+  return `${gDate(a)} - ${gDate(b)}`;
+}
+function firstResp(t){ const m=String(t||"").match(/المسؤول(?: الأول)?\s*:\s*([^.،؛]+)/); return (m?m[1]:String(t||"").split(/[.،؛]/)[0]).trim(); }
+function etecData(){
+  const {items}=etecRows();
+  return items.map(it=>{
+    const p=num(S.ind[it.id]), T=targetOf(p), rs=it.rows;
+    const uniq=a=>a.filter((x,i)=>x&&a.indexOf(x)===i);
+    const steps=uniq([].concat(...rs.map(r=>splitSteps(r.act))));
+    let proc=""; steps.forEach((x,i)=>{ const line=`${i+1}- ${x.replace(/[.\s]+$/,"")}.`; if([...(proc?proc+"\n"+line:line)].length<=ETEC_MAX) proc=proc?proc+"\n"+line:line; });
+    const need=clip500(uniq(rs.map(r=>String(r.need||"").trim())).join(" "));
+    const mech=clip500(uniq(rs.map(r=>[r.meth,r.dur,r.resp].map(x=>String(x||"").trim()).filter(Boolean).join(" "))).join(" "));
+    const full={need:uniq(rs.map(r=>r.need)).join(" "),mech:uniq(rs.map(r=>[r.meth,r.dur,r.resp].join(" "))).join(" ")};
+    return {code:it.code, text:it.text, std:etecStd(it.code), area:etecArea(it.code), cur:pctOk(p)?fmt(p):"", tgt:T?T.val:"", tgtTxt:T?T.txt:"",
+      resp:firstResp(rs[0]&&rs[0].resp)||"مدير المدرسة", need, proc, mech,
+      cut:[...full.need.trim()].length>ETEC_MAX||[...full.mech.trim()].length>ETEC_MAX||steps.length>proc.split("\n").length};
+  });
+}
+function viewEtecForm(){
+  ETECBUF=[];
+  const D=etecData(), per=etecPeriod();
+  const cp=t=>{ ETECBUF.push(t); return `<button class="btn light sm" data-act="etecCp" data-i="${ETECBUF.length-1}">نسخ</button>`; };
+  const fld=(lb,t,multi)=>`<div style="margin-top:8px"><div class="row between"><label class="lb" style="margin:0">${lb}${multi?` <small class="hint">(${[...t].length}/${ETEC_MAX})</small>`:""}</label>${t?cp(t):""}</div>
+    <div style="white-space:pre-wrap;background:#f7f9f9;border:1px solid #dde5e4;border-radius:8px;padding:8px;font-size:14px">${esc(t)||'<span class="hint">—</span>'}</div></div>`;
+  let h=`<div class="card"><h2>صيغة منصة تميز — جاهزة للنسخ واللصق</h2>
+    <p class="hint">لكل مؤشر في خطتك حقول نافذة «إضافة خطة تحسين لمؤشر» بالترتيب نفسه. اختر في المنصة التبويب ثم «إضافة معيار» (المعيار الرئيسي) ثم «إضافة مؤشر»، وانسخ كل حقل بزر «نسخ». الدرجة المستهدفة: المؤشر دون التميز يرتفع إلى بداية المستوى التالي، والمؤشر المتميز مستهدفه الاستدامة.</p>
+    ${per?`<div class="sugg">مدة الإنجاز لجميع المؤشرات: <b style="direction:ltr;unicode-bidi:isolate">${esc(per)}</b> ${cp(per)}</div>`:`<div class="note">لتظهر «مدة الإنجاز» حدّد عدد الأسابيع وتاريخ بداية الأسبوع الأول في خطوة «استمارة (1)».</div>`}</div>`;
+  if(!D.length) return h+`<div class="card"><p class="hint" style="margin:0">لا توجد إجراءات مرتبطة بمؤشرات في استمارة (1). ولّد الخطة أولًا.</p></div>`;
+  let lastA="";
+  D.forEach(d=>{
+    if(d.area!==lastA){ h+=`<h3 style="margin:16px 4px 6px">${esc(d.area)}</h3>`; lastA=d.area; }
+    h+=`<div class="card"><div class="row between"><h3 style="margin:0">المعيار: ${esc(d.std)} — <span style="direction:ltr;unicode-bidi:isolate">${esc(d.code)}</span></h3>${d.cut?'<span class="tag opp">اختُصر ليناسب 500 حرف</span>':""}</div>
+      ${fld("المؤشر",d.text)}
+      <div class="g g4">${fld("الدرجة الحالية",d.cur)}${fld("الدرجة المستهدفة",d.tgt)}<div style="margin-top:8px"><label class="lb">المستوى المستهدف</label><div class="hint" style="margin:6px 0 0">${esc(d.tgtTxt)}</div></div>${fld("مسؤولية التنفيذ",d.resp)}</div>
+      ${fld("وصف الاحتياج",d.need,1)}${fld("إجراءات التحسين",d.proc,1)}${fld("آليات تنفيذ إجراءات التحسين",d.mech,1)}</div>`;
+  });
+  const inPlan=new Set(D.map(d=>d.code)), others=[], seen={};
+  myItems().forEach(x=>{ const p=num(S.ind[x.id]); if(p===null||!pctOk(p)) return; const e=etecOf(x.id)||{code:x.code,text:x.text}; if(inPlan.has(e.code)||seen[e.code]) return; seen[e.code]=1; others.push({code:e.code,text:e.text,p}); });
+  if(others.length){
+    const key=c=>String(c).split("-").map(n=>("0"+n).slice(-2)).join("");
+    others.sort((a,b)=>key(a.code)<key(b.code)?-1:1);
+    h+=`<div class="card"><h2>مؤشرات التقرير غير الواردة في خطتك</h2><p class="hint">إن أردت إضافتها في المنصة للاستدامة، هذه درجاتها الحالية والمستهدفة.</p>
+      <div class="scroll"><table class="tbl"><thead><tr><th>الرمز</th><th>المؤشر</th><th>الحالية</th><th>المستهدفة</th></tr></thead><tbody>
+      ${others.map(o=>{ const T=targetOf(o.p); return `<tr><td style="direction:ltr;unicode-bidi:isolate">${esc(o.code)}</td><td>${esc(o.text)}</td><td class="num">${fmt(o.p)}</td><td class="num">${T?esc(T.txt):"—"}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+  }
+  return h;
+}
+function etecCopy(i,btn){
+  const t=ETECBUF[i]; if(t==null) return;
+  const done=()=>{ if(btn){ const o=btn.textContent; btn.textContent="✓ نُسخ"; setTimeout(()=>{btn.textContent=o;},1500);} };
+  const fb=()=>{ const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("تعذر النسخ — حدّد النص وانسخه يدويًا"); } ta.remove(); };
+  if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(t).then(done,fb); else fb();
+}
 function viewPrint(){
+  if(ETECV) return `<div class="card"><button class="btn light" data-act="etecView">→ العودة إلى المراجعة والطباعة</button></div>`+viewEtecForm();
   const ws=S.exec.map((w,i)=>`<label class="row" style="font-weight:700"><input type="checkbox" class="pw" value="${i}" checked style="width:auto"> الأسبوع ${esc(w.week||"—")} ${w.from?`(${esc(w.from)} - ${esc(w.to)})`:""}</label>`).join("");
-  return `<div class="card"><h2>رابعًا: تعليمات عامة — مطابقة الخطة للمعايير</h2>
+  return staleNote()+`<div class="card" style="border:2px solid var(--gold)"><h2>رفع الخطة في منصة تميز</h2>
+    <p class="hint">تعرض كل مؤشر في خطتك بحقول نافذة «إضافة خطة تحسين لمؤشر» في منصة تميز (هيئة تقويم التعليم والتدريب)، مع زر نسخ لكل حقل والدرجة المستهدفة الصحيحة.</p>
+    <button class="btn gold" data-act="etecView">📋 عرض صيغة منصة تميز للنسخ</button></div>
+  <div class="card"><h2>رابعًا: تعليمات عامة — مطابقة الخطة للمعايير</h2>
     <ul class="check" style="list-style:none;padding:0;margin:0">${checks().map(c=>`<li><span class="${c[0]?"ok":"no"}">${c[0]?"✔":"✖"}</span> ${c[1]}</li>`).join("")}</ul>
     <p class="hint" style="margin-top:10px">ترفع الملفات (تحليل واقع المدرسة، استمارة بناء خطة التحسين، نماذج من استمارات تنفيذ خطة التحسين) عند طلبها في صيغة PDF مدمجة وواضحة — اختر «حفظ بصيغة PDF» من نافذة الطباعة.</p></div>
   <div class="card"><h2>الطباعة (A4 أفقي)</h2>
@@ -1600,7 +1691,7 @@ function printEtec(){
   let body="", lastA="";
   items.forEach(it=>{
     const a=etecArea(it.code), sd=etecStd(it.code), p=num(S.ind[it.id]), lv=level(p);
-    const pr=S.prio.find(x=>x.ind===it.id), tgt=pr&&pr.opp?"90% فأكثر (التميز)":"75% فأكثر (التقدم)";
+    const T=targetOf(p), tgt=T?T.txt:"—";
     if(a!==lastA){ body+=`<tr><td colspan="8" style="background:#e8f4f3;font-weight:800">مجال ${esc(a)}</td></tr>`; lastA=a; }
     it.rows.forEach((r,j)=>{
       body+=`<tr>${j===0?`<td rowspan="${it.rows.length}" class="c">${esc(sd)}</td><td rowspan="${it.rows.length}"><b style="direction:ltr;unicode-bidi:isolate">${esc(it.code)}</b><br>${esc(it.text)}</td><td rowspan="${it.rows.length}" class="c">${pctOk(p)?`${fmt(p)}%<br>${LV_NAME[lv]}`:"—"}</td><td rowspan="${it.rows.length}" class="c">${tgt}</td>`:""}
@@ -1876,6 +1967,11 @@ async function importReport(file){
 function applyImport(){
   if(!IMP||!IMP.res) return;
   const r=IMP.res; let n=0;
+  const had=Object.keys(S.ind).some(k=>pctOk(S.ind[k]));
+  const built=S.swot.w.length||S.prio.length||S.plan.rows.length;
+  if(had && !confirm("سيحل التقرير الجديد محل جميع نسب المؤشرات السابقة (تُمسح النسب القديمة حتى لا تبقى قيم لمؤشرات غير واردة في هذا التقرير). متابعة؟")) return;
+  S.ind={};
+  if(had && built) S.stale=true;
   for(const k in r.eval){ S.evalVals[k]=r.eval[k]; n++; }
   if(r.type) S.evalType=r.type;
   const st=impStage(), ind=impInd(); S.rver=impVer();
@@ -2049,6 +2145,9 @@ document.addEventListener("click",e=>{
     case "exRowDel": S.exec[i].rows.splice(+b.getAttribute("data-j"),1); break;
     case "printWeek": doPrint([printWeek(S.exec[i])]); return;
     case "doPrint": printSelected(); return;
+    case "staleOk": S.stale=false; break;
+    case "etecView": ETECV=!ETECV; render(); return;
+    case "etecCp": etecCopy(+b.getAttribute("data-i"), b); return;
     case "impApply": applyImport(); return;
     case "impCancel": IMP=null; render(); return;
     case "nafsApply": applyNafs(); return;
