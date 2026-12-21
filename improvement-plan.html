@@ -1485,6 +1485,13 @@ function viewEtecForm(){
     <div style="white-space:pre-wrap;background:#f7f9f9;border:1px solid #dde5e4;border-radius:8px;padding:8px;font-size:14px">${esc(t)||'<span class="hint">—</span>'}</div></div>`;
   let h=`<div class="card"><h2>صيغة منصة تميز — جاهزة للنسخ واللصق</h2>
     <p class="hint">لكل مؤشر في خطتك حقول نافذة «إضافة خطة تحسين لمؤشر» بالترتيب نفسه. اختر في المنصة التبويب ثم «إضافة معيار» (المعيار الرئيسي) ثم «إضافة مؤشر»، وانسخ كل حقل بزر «نسخ». الدرجة المستهدفة: المؤشر دون التميز يرتفع إلى بداية المستوى التالي، والمؤشر المتميز مستهدفه الاستدامة.</p>
+    <div class="sugg"><b>التعبئة التلقائية بإضافة كروم:</b> بدل النسخ حقلًا حقلًا، صدّر ملف الخطة ثم حمّله في إضافة «معبّئ خطة التحسين» وهي تعبّئ المعايير والمؤشرات والتوصيات في منصة تميز (لا تحفظ الخطة النهائية؛ تراجعها وتحفظها بنفسك).
+      <div class="row" style="margin-top:8px"><button class="btn gold" data-act="etecJson">⬇️ تصدير ملف إضافة كروم</button><a class="btn light" href="etec-filler.zip" download>⬇️ تنزيل الإضافة (مرة واحدة)</a></div>
+      <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">طريقة تثبيت الإضافة</summary><ol class="hint" style="margin:6px 0 0">
+        <li>نزّل ملف الإضافة وفك ضغطه في مجلد ثابت (لا تحذفه بعد التثبيت).</li>
+        <li>افتح في كروم: <b style="direction:ltr;unicode-bidi:isolate">chrome://extensions</b> وفعّل «وضع المطوّر» أعلى الصفحة.</li>
+        <li>اضغط «تحميل إضافة غير مضغوطة» واختر المجلد.</li>
+        <li>افتح خطة التحسين في منصة تميز (صفحة الإجراءات)، يظهر زر «تعبئة خطة التحسين» أسفل الصفحة؛ حمّل الملف واضغط «ابدأ».</li></ol></details></div>
     ${per?`<div class="sugg">مدة الإنجاز لجميع المؤشرات: <b style="direction:ltr;unicode-bidi:isolate">${esc(per)}</b> ${cp(per)}</div>`:`<div class="note">لتظهر «مدة الإنجاز» حدّد عدد الأسابيع وتاريخ بداية الأسبوع الأول في خطوة «استمارة (1)».</div>`}</div>`;
   if(!D.length) return h+`<div class="card"><p class="hint" style="margin:0">لا توجد إجراءات مرتبطة بمؤشرات في استمارة (1). ولّد الخطة أولًا.</p></div>`;
   let lastA="";
@@ -1505,6 +1512,31 @@ function viewEtecForm(){
       ${others.map(o=>{ const T=targetOf(o.p); return `<tr><td style="direction:ltr;unicode-bidi:isolate">${esc(o.code)}</td><td>${esc(o.text)}</td><td class="num">${fmt(o.p)}</td><td class="num">${T?esc(T.txt):"—"}</td></tr>`; }).join("")}</tbody></table></div></div>`;
   }
   return h;
+}
+/* ملف لإضافة كروم «معبّئ خطة التحسين» (etec-filler) */
+function etecRecs(D){
+  const out={};
+  Object.values(ETEC_AREAS).forEach(a=>{
+    const its=D.filter(d=>d.area===a), lines=[];
+    if(its.length) lines.push(`متابعة تنفيذ إجراءات تحسين مؤشرات ${a} شهريًا في لجنة التميز، وقياس أثرها وتوثيق الشواهد`);
+    its.forEach(d=>{ const T=targetOf(num(d.cur)); const t=d.text.replace(/[.\s]+$/,"");
+      lines.push(T&&T.sustain?`استدامة التميز في: ${t}`:`رفع مستوى المؤشر (${d.code}) ${t} إلى ${T?T.txt:"المستوى التالي"}`); });
+    if(!its.length) lines.push(`استدامة مستوى الأداء في مجال ${a} ومتابعته دوريًا وتوثيق الشواهد`);
+    let txt=""; lines.forEach((l,i)=>{ const ln=`${i+1}- ${l}.`; if([...(txt?txt+"\n"+ln:ln)].length<=ETEC_MAX) txt=txt?txt+"\n"+ln:ln; });
+    out[a]=txt;
+  });
+  return out;
+}
+function etecJson(){
+  const D=etecData(); if(!D.length){ alert("لا توجد إجراءات مرتبطة بمؤشرات في استمارة (1). ولّد الخطة أولًا."); return; }
+  const per=etecPeriod().split(" - ");
+  const data={kind:"etec-improvement-plan", v:1, school:S.school.name||"", year:S.school.year||"",
+    period:per.length===2?{from:per[0],to:per[1]}:null,
+    items:D.map(d=>({area:d.area, std:d.std, code:d.code, text:d.text, cur:d.cur, tgt:d.tgt, resp:d.resp, need:d.need, proc:d.proc, mech:d.mech})),
+    recs:etecRecs(D)};
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}), a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="etec-plan.json"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+  toast("تم تصدير etec-plan.json — حمّله في إضافة «معبّئ خطة التحسين» داخل منصة تميز");
 }
 function etecCopy(i,btn){
   const t=ETECBUF[i]; if(t==null) return;
@@ -2148,6 +2180,7 @@ document.addEventListener("click",e=>{
     case "staleOk": S.stale=false; break;
     case "etecView": ETECV=!ETECV; render(); return;
     case "etecCp": etecCopy(+b.getAttribute("data-i"), b); return;
+    case "etecJson": etecJson(); return;
     case "impApply": applyImport(); return;
     case "impCancel": IMP=null; render(); return;
     case "nafsApply": applyNafs(); return;
